@@ -22,7 +22,7 @@ function CaseTable({ rows, empty }: { rows: Case[]; empty: string }) {
   return (
     <div className="relative overflow-x-auto">
       <table className="w-full text-ui">
-        <thead className="bg-navy-700 text-left text-white">
+        <thead className="bg-navy-50 text-left text-slate-body">
           <tr>{["Case no", "Date", "Disease", "Hospital", "Requested", "Paid", "Status"].map((h) => <th key={h} scope="col" className={`px-3 py-2.5 text-label font-medium ${["Requested", "Paid"].includes(h) ? "text-right" : ""}`}>{h}</th>)}</tr>
         </thead>
         <tbody>
@@ -65,7 +65,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
         ) : undefined}
       />
       {p.watchFlag && (
-        <div role="note" className="mb-4 flex items-start gap-2 rounded-sheet border border-pending bg-pending-bg px-4 py-3 text-ui">
+        <div role="note" className="mb-4 flex items-start gap-2 rounded-sheet bg-pending-bg px-5 py-4 text-ui">
           <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0 text-pending" />
           <span>On the watch list{!p.isRedacted && p.watchNote ? `: ${p.watchNote}` : "."}</span>
         </div>

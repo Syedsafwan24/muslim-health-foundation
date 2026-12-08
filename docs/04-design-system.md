@@ -8,6 +8,12 @@ accountant reconciling cheques, and a committee of elders reviewing cases on a p
 **Primary job:** make numbers and status unmistakable, make identity easy to conceal, and make
 long data-entry sessions feel calm.
 
+> **December 2026 — "Soft" design.** The trustees chose the Soft dashboard design and asked for it
+> app-wide: borderless white sheets with 22px corners and a soft navy shadow, pill buttons, badges
+> and tabs, a floating rounded navy sidebar, light table headers. The semantic colour that the 2px
+> top rule used to carry is now a dot beside a sheet's title, or a short bar above a stat figure.
+> Where this section and the tokens below disagree with older prose, the tokens win.
+
 **The motif is a ledger sheet, not a card deck.** Content sits on white sheets with a hairline
 cool-grey border and a 2px top rule whose colour carries meaning (status, fund, semantic
 outcome). Elevation is used almost never — the interface is paper on a desk, not floating glass.
@@ -91,11 +97,11 @@ carries a direct label or a legend with a pattern distinction.
   --color-redacted:   #4A3E86;
   --color-redacted-bg:#EEEBF7;
 
-  --radius-badge: 4px;
-  --radius-control: 6px;
-  --radius-sheet: 10px;
+  --radius-badge: 9999px;
+  --radius-control: 12px;
+  --radius-sheet: 22px;
 
-  --shadow-sheet: 0 1px 2px rgba(22,33,61,.06);
+  --shadow-sheet: 0 14px 34px -20px rgba(27,42,91,.28);
   --shadow-pop:   0 8px 24px -8px rgba(22,33,61,.18);
 }
 ```
@@ -155,12 +161,12 @@ Rules:
 
 | Element | Radius |
 |---|---|
-| Badge, status pill | 4px |
-| Button, input, select, tab | 6px |
-| Sheet, dialog, popover | 10px |
+| Badge, status pill, button, tab | full (pill) |
+| Input, select | 12px |
+| Sheet, dialog, popover | 22px |
 | Avatar / person code chip | full |
 
-Elevation: `--shadow-sheet` on sheets (barely visible, it only separates white from white),
+Elevation: `--shadow-sheet` on sheets (a soft navy-tinted drop; sheets have no border),
 `--shadow-pop` on popovers/dialogs/dropdowns. There is no third level.
 
 Density: a user-level setting `comfortable` (default, 48px rows) / `compact` (40px rows) applied
@@ -246,7 +252,7 @@ Generated files in `src/components/ui/` are not hand-edited. Project-specific va
 | `StatusBadge` | the 12 application statuses, each with a fixed colour + label |
 | `CaseNoLink` | mono, copy-on-click |
 | `PersonCell` | renders name **or** the alias chip, depending on `ViewContext` — the single place identity is rendered |
-| `SheetPanel` | the ledger sheet with the semantic 2px top rule |
+| `SheetPanel` | the rounded floating sheet; a coloured dot beside the title carries the meaning |
 | `StatCard` | big tabular figure, small label beneath, optional delta |
 | `FundBar` | fund balance with spend proportion |
 | `AttachmentTile` | preview tile, or the locked state under Meeting Mode |

@@ -89,31 +89,31 @@ export default async function CasePage({ params, searchParams }: { params: Promi
       />
 
       {a.status === "COMMITTEE_REVIEW" && (
-        <div role="note" className="mb-4 rounded-sheet border border-pending bg-pending-bg px-4 py-3 text-ui text-navy-900">
+        <div role="note" className="mb-4 rounded-sheet bg-pending-bg px-5 py-4 text-ui text-navy-900">
           <p className="font-medium">This application is pending a decision.</p>
           <p className="mt-1">{can(ctx, "applications.decide") ? "Approve it with the amount MHF will pay, or reject it with remarks." : "The general secretary or super admin approves it with the amount, or rejects it."} Payments can be recorded once it is approved.</p>
         </div>
       )}
       {a.status === "REJECTED" && (
-        <div role="note" className="mb-4 rounded-sheet border border-rejected bg-rejected-bg px-4 py-3 text-ui text-navy-900">
+        <div role="note" className="mb-4 rounded-sheet bg-rejected-bg px-5 py-4 text-ui text-navy-900">
           <p className="font-medium text-rejected">This application was rejected.</p>
           {a.rejectionReason && <p className="mt-1 whitespace-pre-line">Remarks: {a.rejectionReason}</p>}
         </div>
       )}
       {a.lockedAt && a.status !== "REJECTED" && (
-        <div role="note" className="mb-4 flex items-center gap-2 rounded-sheet border border-rule bg-sheet px-4 py-3 text-ui text-navy-900">
+        <div role="note" className="mb-4 flex items-center gap-2 rounded-sheet bg-sheet px-5 py-4 shadow-sheet text-ui text-navy-900">
           <Lock aria-hidden className="size-4 shrink-0" /> Payment made, file closed on {fmtDate(a.lockedAt)}. The application and its documents can no longer be changed, except adding the signed copy{can(ctx, "applications.reopen") ? "." : ". Only the super admin can reopen it."}
         </div>
       )}
       {a.grantExpiresAt && <RevealBanner applicationId={a.id} expiresAt={a.grantExpiresAt.toISOString()} />}
       {a.watch.map((w) => (
-        <div key={w.personCode} role="note" className="mb-4 flex items-start gap-2 rounded-sheet border border-pending bg-pending-bg px-4 py-3 text-ui text-navy-900">
+        <div key={w.personCode} role="note" className="mb-4 flex items-start gap-2 rounded-sheet bg-pending-bg px-5 py-4 text-ui text-navy-900">
           <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0 text-pending" />
           <span><span className="font-mono">{w.personCode}</span> is on the watch list{w.note ? `: ${w.note}` : "."}</span>
         </div>
       ))}
       {a.bounced && (
-        <div role="alert" className="mb-4 flex items-center gap-2 rounded-sheet border border-rejected bg-rejected-bg px-4 py-3 text-ui text-rejected">
+        <div role="alert" className="mb-4 flex items-center gap-2 rounded-sheet bg-rejected-bg px-5 py-4 text-ui text-rejected">
           <AlertTriangle aria-hidden className="size-4" /> A payment on this case bounced.{can(ctx, "payments.read") && " See the Payments tab."}
         </div>
       )}
@@ -125,13 +125,13 @@ export default async function CasePage({ params, searchParams }: { params: Promi
         <Stat label="Name of the hospital" value={a.hospital?.name ?? "—"} small sub={a.hospital?.city} />
       </div>
 
-      <nav aria-label="Case sections" className="mt-6 flex gap-1 overflow-x-auto border-b border-rule" data-print-hide>
+      <nav aria-label="Case sections" className="mt-6 flex w-fit max-w-full gap-1 overflow-x-auto rounded-full bg-sheet p-1 shadow-sheet" data-print-hide>
         {tabs.map((t) => (
           <Link
             key={t.id}
             href={`/applications/${a.id}${t.id === "application" ? "" : `?tab=${t.id}`}`}
             aria-current={tab === t.id ? "page" : undefined}
-            className={`-mb-px rounded-t-control border-b-2 px-4 py-2.5 text-ui font-medium whitespace-nowrap ${tab === t.id ? "border-navy-700 text-navy-900" : "border-transparent text-slate-body hover:text-navy-900"}`}
+            className={`rounded-full px-4 py-2 text-ui font-medium whitespace-nowrap ${tab === t.id ? "bg-navy-700 text-white [&>span]:text-white/75" : "text-slate-body hover:bg-navy-50 hover:text-navy-900"}`}
           >
             {t.label}
             {t.id === "documents" && <span className="ml-1.5 text-caption tabular-nums text-slate-body">{a.attachments.length}</span>}
@@ -324,7 +324,7 @@ async function PaymentsTab({ a, canPay, canManage }: { a: A; canPay: boolean; ca
           <div className="relative overflow-x-auto">
             <table className="w-full text-ui">
               <caption className="sr-only">Payments</caption>
-              <thead className="bg-navy-700 text-left text-white">
+              <thead className="bg-navy-50 text-left text-slate-body">
                 <tr>
                   {["Voucher", "Date", "Mode", "Cheque / ref", "Payee", "Towards", "Amount", "Status", ""].map((h) => <th key={h} scope="col" className={`px-3 py-2.5 text-label font-medium ${h === "Amount" ? "text-right" : ""}`}>{h}</th>)}
                 </tr>

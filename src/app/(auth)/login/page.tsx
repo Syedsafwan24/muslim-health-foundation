@@ -21,7 +21,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             <p className="text-label text-slate-body">Medical aid register · Bhatkal</p>
           </div>
         </div>
-        <section className="rounded-sheet border border-rule border-t-2 border-t-navy-700 bg-sheet p-6 shadow-sheet">
+        <section className="rounded-sheet bg-sheet p-6 shadow-sheet">
           {changed && <p role="status" className="mb-4 rounded-control bg-approved-bg px-3 py-2 text-ui text-approved">Password changed. Sign in with your new password.</p>}
           <LoginForm />
         </section>

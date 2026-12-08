@@ -83,7 +83,12 @@ export function PersonCell({ person, href }: { person: PersonRef; href?: string 
   return href ? <Link href={href} className="hover:underline">{inner}</Link> : inner;
 }
 
-/** The ledger sheet with the semantic 2px top rule. */
+const RULE_BG = {
+  navy: "bg-navy-700", approved: "bg-approved", pending: "bg-pending", rejected: "bg-rejected",
+  info: "bg-info", redacted: "bg-redacted", zakat: "bg-fund-zakat", none: "bg-rule",
+} as const;
+
+/** A rounded floating sheet ("Soft" design); a coloured dot beside the title carries the meaning. */
 export function SheetPanel({
   title, action, rule = "navy", children, className, bodyClassName,
 }: {
@@ -94,19 +99,20 @@ export function SheetPanel({
   className?: string;
   bodyClassName?: string;
 }) {
-  const ruleClass = {
-    navy: "border-t-navy-700", approved: "border-t-approved", pending: "border-t-pending", rejected: "border-t-rejected",
-    info: "border-t-info", redacted: "border-t-redacted", zakat: "border-t-fund-zakat", none: "border-t-rule",
-  }[rule];
   return (
-    <section className={cn("rounded-sheet border border-rule border-t-2 bg-sheet shadow-sheet", ruleClass, className)}>
+    <section className={cn("min-w-0 rounded-sheet bg-sheet shadow-sheet", className)}>
       {(title || action) && (
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-rule px-5 py-3">
-          {title && <h3 className="min-w-0 text-h3 text-navy-900">{title}</h3>}
+        <header className="flex flex-wrap items-center justify-between gap-3 px-5 pt-5 pb-1 sm:px-6">
+          {title && (
+            <h3 className="flex min-w-0 items-center gap-2.5 text-h3 text-navy-900">
+              {rule !== "navy" && rule !== "none" && <span aria-hidden className={cn("size-2.5 shrink-0 rounded-full", RULE_BG[rule])} />}
+              {title}
+            </h3>
+          )}
           {action}
         </header>
       )}
-      <div className={cn("p-5", bodyClassName)}>{children}</div>
+      <div className={cn("p-5 sm:px-6", bodyClassName)}>{children}</div>
     </section>
   );
 }
@@ -114,14 +120,15 @@ export function SheetPanel({
 /** Big tabular figure, small label beneath, optional delta. */
 export function StatCard({ label, value, delta, rule = "navy", href }: { label: string; value: React.ReactNode; delta?: React.ReactNode; rule?: "navy" | "approved" | "pending" | "info" | "zakat"; href?: string }) {
   const body = (
-    <SheetPanel rule={rule} bodyClassName="px-4 py-3 sm:px-5 sm:py-4">
+    <SheetPanel bodyClassName="px-4 py-4 sm:px-5 sm:py-5">
+      <span aria-hidden className={cn("mb-2.5 block h-1.5 w-8 rounded-full", RULE_BG[rule])} />
       {/* Sized so ₹ crore amounts still fit a narrow card (two per row on a phone); long values wrap. */}
       <div className="text-h2 tabular-nums text-navy-900 [overflow-wrap:anywhere] sm:text-h1 2xl:text-display">{value}</div>
       <div className="mt-1 text-label text-slate-body">{label}</div>
       {delta && <div className="mt-2 text-caption text-slate-body">{delta}</div>}
     </SheetPanel>
   );
-  return href ? <Link href={href} className="block rounded-sheet">{body}</Link> : body;
+  return href ? <Link href={href} className="block rounded-sheet transition-transform hover:-translate-y-0.5">{body}</Link> : body;
 }
 
 /** Male / female split as two labelled counts with a proportion bar. */
@@ -132,7 +139,8 @@ export function GenderCard({ male, female, other = 0 }: { male: number; female: 
   // Female takes the remainder so the shares always add up to 100%.
   const femalePct = total ? 100 - malePct - otherPct : 0;
   return (
-    <SheetPanel rule="pending" bodyClassName="px-5 py-4">
+    <SheetPanel bodyClassName="px-5 py-5">
+      <span aria-hidden className="mb-2.5 block h-1.5 w-8 rounded-full bg-pending" />
       <div className="grid grid-cols-2 gap-3">
         <div>
           <div className="text-h1 tabular-nums text-navy-900">{male.toLocaleString("en-IN")}</div>
@@ -182,7 +190,7 @@ export function PageHeader({ title, meta, actions, back }: { title: React.ReactN
           ‹ {back.label}
         </Link>
       )}
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-rule pb-4">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <h1 className="text-h1 text-navy-900">{title}</h1>
           {meta && <div className="mt-1 flex flex-wrap items-center gap-2 text-ui text-slate-body">{meta}</div>}

@@ -62,7 +62,7 @@ export default async function DonorPage({ params }: { params: Promise<{ id: stri
         <SheetPanel title="Donation history" bodyClassName="p-0" className="xl:col-span-8">
           {d.donations.length === 0 ? <p className="px-5 py-6 text-ui text-slate-body">No donations yet.</p> : (
             <table className="w-full text-ui">
-              <thead className="bg-navy-700 text-left text-white"><tr><th className={th}>Receipt</th><th className={th}>Date</th><th className={th}>Mode</th><th className={th}>Purpose</th><th className={`${th} text-right`}>Amount</th></tr></thead>
+              <thead className="bg-navy-50 text-left text-slate-body"><tr><th className={th}>Receipt</th><th className={th}>Date</th><th className={th}>Mode</th><th className={th}>Purpose</th><th className={`${th} text-right`}>Amount</th></tr></thead>
               <tbody>
                 {d.donations.map((x) => (
                   <tr key={x.id} className={`h-[var(--row-h)] border-b border-rule ${x.cancelled ? "text-slate-body" : ""}`}>

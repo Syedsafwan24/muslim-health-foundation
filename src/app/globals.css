@@ -58,11 +58,12 @@
   --color-chart-7: #6E4A6B;
   --color-chart-8: #4C6B5A;
 
-  --radius-badge: 4px;
-  --radius-control: 6px;
-  --radius-sheet: 10px;
+  /* "Soft" design (chosen 2026-12): rounded sheets that float on the paper, pill badges. */
+  --radius-badge: 9999px;
+  --radius-control: 12px;
+  --radius-sheet: 22px;
 
-  --shadow-sheet: 0 1px 2px rgba(22, 33, 61, 0.06);
+  --shadow-sheet: 0 14px 34px -20px rgba(27, 42, 91, 0.28);
   --shadow-pop: 0 8px 24px -8px rgba(22, 33, 61, 0.18);
 
   /* Type scale (§3). */
@@ -110,7 +111,7 @@
 
 /* shadcn's variables mapped onto the MHF tokens. */
 :root {
-  --radius: 6px;
+  --radius: 12px;
   --background: #EEF1F6;
   --foreground: #16213D;
   --card: #FFFFFF;
@@ -211,10 +212,10 @@ html[data-density="compact"] {
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 10px;
-  --radius-xl: 10px;
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 22px;
+  --radius-xl: 22px;
 }
 
 @layer base {

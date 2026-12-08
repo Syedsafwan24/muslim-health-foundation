@@ -26,7 +26,7 @@ export default async function FiscalYearsSettings() {
       </p>
       <div className="relative overflow-x-auto"><table className="w-full min-w-[760px] text-ui">
         <caption className="sr-only">Fiscal years</caption>
-        <thead className="bg-navy-700 text-left text-white">
+        <thead className="bg-navy-50 text-left text-slate-body">
           <tr>
             <th className={th}>Year</th><th className={th}>Dates</th><th className={th}>Status</th>
             <th className={`${th} text-right`}>Cases</th><th className={`${th} text-right`}>Payments</th><th className={`${th} text-right`}>Donations</th>

@@ -82,8 +82,8 @@ export function DataTable({
   const toggle = (id: string) => setSelected((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
   return (
-    <div className="rounded-sheet border border-rule border-t-2 border-t-navy-700 bg-sheet shadow-sheet">
-      <div className="flex items-center justify-between gap-2 border-b border-rule px-4 py-2">
+    <div className="min-w-0 rounded-sheet bg-sheet shadow-sheet">
+      <div className="flex items-center justify-between gap-2 px-5 py-3">
         <div className="text-caption text-slate-body">{total != null ? `${total.toLocaleString("en-IN")} ${total === 1 ? "record" : "records"}` : null}</div>
         {columns.some((c) => c.hideable !== false) && <div className="relative">
           <button type="button" onClick={() => setShowCols((v) => !v)} className="inline-flex h-8 items-center gap-1.5 rounded-control px-2 text-label text-slate-body hover:bg-navy-50" aria-expanded={showCols}>
@@ -117,7 +117,7 @@ export function DataTable({
           <div className="hidden overflow-x-auto md:block">
             <table className="w-full border-collapse text-ui">
               <caption className="sr-only">{caption}</caption>
-              <thead className="sticky top-0 z-10 bg-navy-700 text-left text-white">
+              <thead className="sticky top-0 z-10 bg-navy-50 text-left text-slate-body">
                 {table.getHeaderGroups().map((hg) => (
                   <tr key={hg.id}>
                     {selectable && <th className="w-10 px-3"><span className="sr-only">Select</span></th>}
@@ -155,7 +155,7 @@ export function DataTable({
                     onClick={(e) => open(r.original, e)}
                     onKeyDown={(e) => e.key === "Enter" && open(r.original, e)}
                     className={cn(
-                      "h-[var(--row-h)] border-b border-rule last:border-b-0",
+                      "h-[var(--row-h)] border-b border-paper last:border-b-0",
                       r.original.href && "cursor-pointer hover:bg-navy-50 focus-visible:bg-navy-50",
                       r.original.tone === "muted" && "text-slate-body",
                       r.original.tone === "alert" && "bg-rejected-bg/50",
@@ -180,10 +180,10 @@ export function DataTable({
           </div>
 
           {/* <768px: stacked record rows */}
-          <ul className="divide-y divide-rule md:hidden">
+          <ul className="divide-y divide-paper border-t border-paper md:hidden">
             {sortedRows.map((r) => (
               <li key={r.id}>
-                <div role={r.href ? "link" : undefined} tabIndex={r.href ? 0 : undefined} onClick={(e) => open(r, e)} onKeyDown={(e) => e.key === "Enter" && open(r, e)} className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 px-4 py-3">
+                <div role={r.href ? "link" : undefined} tabIndex={r.href ? 0 : undefined} onClick={(e) => open(r, e)} onKeyDown={(e) => e.key === "Enter" && open(r, e)} className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 px-5 py-4">
                   {columns.filter((c) => visibility[c.id] !== false).map((c) => (
                     <div key={c.id} className="contents">
                       <div className="text-caption text-slate-body">{c.header}</div>
@@ -198,7 +198,7 @@ export function DataTable({
       )}
 
       {(footer || pages > 1) && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-rule px-4 py-2.5 text-ui">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-paper px-5 py-3 text-ui">
           <div className="text-slate-body">{footer}</div>
           {pages > 1 && (
             <nav aria-label="Pagination" className="flex items-center gap-1">

@@ -250,7 +250,7 @@ export function ApplicationForm({
       </div>
 
       <form onSubmit={handleSubmit(() => next())} noValidate>
-        <section className="rounded-sheet border border-rule border-t-2 border-t-navy-700 bg-sheet p-6 shadow-sheet">
+        <section className="rounded-sheet bg-sheet p-6 shadow-sheet">
           {step === 0 && (
             <div className="space-y-6">
               <FormField id="applicationDate" label="Date" className="max-w-56">

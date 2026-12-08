@@ -91,7 +91,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Sear
                 <div className="relative overflow-x-auto">
                   <table className="w-full text-ui">
                     <caption className="sr-only">{t.title}</caption>
-                    <thead className="sticky top-0 bg-navy-700 text-left text-white">
+                    <thead className="sticky top-0 bg-navy-50 text-left text-slate-body">
                       <tr>{t.columns.map((c) => <th key={c.key} scope="col" className={cn("px-3 py-2.5 text-label font-medium whitespace-nowrap", c.align === "right" && "text-right")}>{c.label}</th>)}</tr>
                     </thead>
                     <tbody>
