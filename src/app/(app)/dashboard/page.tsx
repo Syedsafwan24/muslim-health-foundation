@@ -34,9 +34,9 @@ export default async function DashboardPage() {
   const change = s.disbursed.prev > 0n ? Math.round((Number(s.disbursed.cur - s.disbursed.prev) / Number(s.disbursed.prev)) * 100) : null;
 
   const tiles: { label: string; value: string; note: string; href?: string; icon: LucideIcon; tone: keyof typeof TONES }[] = [
-    ...(s.donations ? [{ label: "Donations received", value: formatINR(s.donations.cur), note: `${formatINRCompact(s.donations.prev)} last year`, href: "/donations", icon: HandCoins, tone: "approved" as const }] : []),
+    ...(s.donations ? [{ label: "Donations received", value: formatINR(s.donations.cur), note: `${formatINRCompact(s.donations.prev)} last yr`, href: "/donations", icon: HandCoins, tone: "approved" as const }] : []),
     { label: "Pending decision", value: d.attention.pending.toLocaleString("en-IN"), note: "to decide", href: "/applications?status=COMMITTEE_REVIEW", icon: Hourglass, tone: "pending" },
-    { label: "Approved, not paid", value: d.attention.toPay.toLocaleString("en-IN"), note: d.owedPaise != null ? `${formatINR(d.owedPaise)} to pay` : "cases waiting", href: "/applications?status=APPROVED,PARTIALLY_APPROVED,PAYMENT_PENDING", icon: Banknote, tone: "info" },
+    { label: "Approved, not paid", value: d.attention.toPay.toLocaleString("en-IN"), note: d.owedPaise != null ? `${formatINRCompact(d.owedPaise)} to pay` : "cases waiting", href: "/applications?status=APPROVED,PARTIALLY_APPROVED,PAYMENT_PENDING", icon: Banknote, tone: "info" },
     { label: "Unfinished drafts", value: d.attention.drafts.toLocaleString("en-IN"), note: "not finished", href: "/applications?status=DRAFT", icon: FilePen, tone: "redacted" },
     { label: "Missing documents", value: d.attention.missingDocs.toLocaleString("en-IN"), note: "papers missing", href: "/applications?pendingDocs=1", icon: FileWarning, tone: "rejected" },
     ...(can(ctx, "payments.read") ? [{ label: "Cheques not cleared", value: d.attention.unclearedCheques.toLocaleString("en-IN"), note: "after 30 days", href: "/payments?uncleared30=1", icon: Clock, tone: "redacted" as const }] : []),
@@ -116,7 +116,7 @@ export default async function DashboardPage() {
               <span className="block truncate text-h2 tabular-nums text-navy-900 sm:text-h1">{t.value}</span>
               <span className="block text-ui text-slate-body">{t.label}</span>
             </span>
-            <span className={cn("self-start rounded-full px-3 py-0.5 text-label", TONES[t.tone])}>{t.note}</span>
+            <span className={cn("self-start whitespace-nowrap rounded-full px-2.5 py-0.5 text-caption sm:px-3 sm:text-label", TONES[t.tone])}>{t.note}</span>
           </Link>
         ))}
       </div>

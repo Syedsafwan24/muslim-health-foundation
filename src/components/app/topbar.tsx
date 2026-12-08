@@ -43,7 +43,7 @@ export function Topbar({
   }, []);
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center gap-2 bg-paper/90 px-3 backdrop-blur sm:gap-3 sm:px-6" data-print-hide>
+    <header className="sticky top-0 z-30 flex h-16 items-center gap-1.5 bg-paper/90 px-2 backdrop-blur sm:gap-3 sm:px-6" data-print-hide>
       <SidebarTrigger aria-label="Toggle sidebar" className="size-11 rounded-full bg-sheet shadow-[0_8px_20px_-16px_rgba(27,42,91,0.4)]" />
       <label className="sr-only" htmlFor="fy-select">Fiscal year</label>
       <Select
