@@ -65,7 +65,7 @@ export default async function HospitalsPage({ searchParams }: { searchParams: Se
           tone: h.isActive ? undefined : "muted",
           sort: { name: h.name, type: HOSPITAL_TYPE[h.type], city: h.city, cases: h.cases, patients: h.patients, paid: Number(h.paidPaise), pending: h.pendingCheques },
           cells: {
-            name: <span className="flex items-center gap-2 font-medium">{h.name}{h.isEmpanelled && <Pill tone="approved">Empanelled</Pill>}{!h.isActive && <Pill tone="slate">Inactive</Pill>}</span>,
+            name: <span className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium">{h.name}{h.isEmpanelled && <Pill tone="approved">Empanelled</Pill>}{!h.isActive && <Pill tone="slate">Inactive</Pill>}</span>,
             type: HOSPITAL_TYPE[h.type],
             city: h.city ?? "—",
             cases: h.cases,

@@ -163,19 +163,20 @@ async function main() {
     const fullName = `${first} ${surname}`;
     const mobile = `9${int(100000000, 999999999)}`;
     const age = female ? int(18, 78) : int(3, 82);
+    const marital = age < 20 ? "UNMARRIED" : pick(["MARRIED", "MARRIED", "MARRIED", "WIDOW", "UNMARRIED", "DIVORCED"] as const);
     people.push(
       await prisma.person.create({
         data: {
           personCode: `P-${pad(++personSerial, 6)}`,
           fullName,
           fatherName: `${pick(MALE)} ${surname}`,
-          husbandName: female && age > 22 ? `${pick(MALE)} ${pick(SURNAMES)}` : null,
+          husbandName: female && marital !== "UNMARRIED" ? `${pick(MALE)} ${pick(SURNAMES)}` : null,
           gender: female ? "FEMALE" : "MALE",
           ageYears: age,
           ageRecordedAt: new Date(),
-          maritalStatus: age < 20 ? "UNMARRIED" : pick(["MARRIED", "MARRIED", "MARRIED", "WIDOW", "UNMARRIED", "DIVORCED"] as const),
+          maritalStatus: marital,
           religion: "Islam",
-          occupation: age < 18 ? "Student" : pick(["Fisherman", "Daily wage labourer", "Shopkeeper", "Driver", "Housewife", "Tailor", "Mason", "Retired", "Not working"]),
+          occupation: age < 18 ? "Student" : pick(female ? ["Housewife", "Housewife", "Tailor", "Teacher", "Not working"] : ["Fisherman", "Daily wage labourer", "Shopkeeper", "Driver", "Mason", "Retired", "Not working"]),
           mobile,
           addressLine: `H.No. ${int(1, 400)}, ${pick(["Main Road", "Masjid Lane", "Cross Road", "Colony"])}, ${pick(areas).name}, Bhatkal`,
           identityHash: identityHash(fullName, mobile),

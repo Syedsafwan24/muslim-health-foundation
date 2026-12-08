@@ -193,13 +193,14 @@ export default async function DashboardPage() {
               {d.recentCases.map((c) => (
                 <li key={c.id} className="border-t border-paper first:border-t-0">
                   <Link href={`/applications/${c.id}`} className="flex min-h-17 items-center gap-3 rounded-xl py-2 hover:bg-paper sm:gap-4">
-                    <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-2xl bg-navy-50 text-ui font-bold text-navy-700">
+                    <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-2xl bg-navy-50 text-ui font-bold text-navy-700 sm:size-12">
                       {c.patient.isRedacted ? <UserRound className="size-5" /> : initials(c.patient.displayName)}
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className={cn("block truncate text-ui font-semibold", c.patient.isRedacted ? "font-mono text-redacted" : "text-navy-900")}>{c.patient.displayName}</span>
-                      <span className="block truncate text-label text-slate-body">
-                        <span className="font-mono">{c.caseNo}</span>{c.diseaseName && ` · ${c.diseaseName}`}{c.hospitalName && ` · ${c.hospitalName}`}
+                      <span className="flex min-w-0 text-label text-slate-body">
+                        <span className="shrink-0 font-mono">{c.caseNo}</span>
+                        <span className="truncate">{c.diseaseName && ` · ${c.diseaseName}`}{c.hospitalName && ` · ${c.hospitalName}`}</span>
                       </span>
                     </span>
                     <span className="flex shrink-0 flex-col items-end gap-1">

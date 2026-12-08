@@ -17,7 +17,7 @@ export default async function MastersSettings() {
     <div className="space-y-6">
       <p className="max-w-[68ch] text-ui text-slate-body">A master that is in use cannot be removed — it can only be renamed. Hospitals are managed from the <Link href="/hospitals" className="text-info hover:underline">hospitals page</Link>.</p>
       <SheetPanel title="Areas and mohallas" bodyClassName="p-0">
-        <p className="px-5 pt-3 text-caption text-slate-body">Demo list until the trust supplies its own (open question 10).</p>
+        <p className="px-5 pt-3 text-caption text-slate-body">Demo list until the trust supplies its own.</p>
         <ul className="divide-y divide-rule">
           {m.areas.map((a) => <MasterRow key={a.id} kind="area" id={a.id} name={a.name} uses={a.uses} extra={{ taluk: a.taluk }} readOnly={ro} />)}
           {!ro && <MasterRow kind="area" readOnly={false} />}

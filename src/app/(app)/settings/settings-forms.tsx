@@ -46,7 +46,7 @@ export function OrgForm({ initial, readOnly }: { initial: { name: string; addres
       {field("phone", "Phone")}
       {field("email", "Email")}
       {field("registrationNo", "Trust registration no.")}
-      {field("eightyGNo", "80G registration no.", "When set, receipts carry the 80G block and the donor's PAN (open question 5).")}
+      {field("eightyGNo", "80G registration no.", "When set, receipts carry the 80G block and the donor's PAN.")}
       {!readOnly && <div className="lg:col-span-2"><Button type="submit" disabled={pending}>Save organisation details</Button></div>}
     </form>
   );

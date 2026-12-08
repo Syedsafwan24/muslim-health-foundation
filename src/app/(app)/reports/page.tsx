@@ -97,13 +97,13 @@ export default async function ReportsPage({ searchParams }: { searchParams: Sear
                     <tbody>
                       {t.rows.map((r, i) => (
                         <tr key={i} className="h-[var(--row-h)] border-b border-rule">
-                          {t.columns.map((c) => <td key={c.key} className={cn("px-3", c.align === "right" && "text-right tabular-nums", c.money && "font-mono")}>{cellText(r[c.key], c.money)}</td>)}
+                          {t.columns.map((c) => <td key={c.key} className={cn("px-3 whitespace-nowrap", c.align === "right" && "text-right tabular-nums", c.money && "font-mono")}>{cellText(r[c.key], c.money)}</td>)}
                         </tr>
                       ))}
                     </tbody>
                     {t.totals && (
                       <tfoot className="sticky bottom-0 bg-navy-50 font-medium">
-                        <tr>{t.columns.map((c) => <td key={c.key} className={cn("px-3 py-2.5", c.align === "right" && "text-right tabular-nums", c.money && "font-mono")}>{cellText(t.totals![c.key] ?? null, c.money)}</td>)}</tr>
+                        <tr>{t.columns.map((c) => <td key={c.key} className={cn("px-3 py-2.5 whitespace-nowrap", c.align === "right" && "text-right tabular-nums", c.money && "font-mono")}>{cellText(t.totals![c.key] ?? null, c.money)}</td>)}</tr>
                       </tfoot>
                     )}
                   </table>
