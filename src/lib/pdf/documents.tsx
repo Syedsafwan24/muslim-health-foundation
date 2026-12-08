@@ -100,8 +100,8 @@ function Footer({ printed }: { printed: Printed }) {
   );
 }
 
-const Seal = () => (
-  <Svg viewBox="0 0 100 100" style={{ width: 44, height: 44 }}>
+const Seal = ({ size = 44 }: { size?: number }) => (
+  <Svg viewBox="0 0 100 100" style={{ width: size, height: size }}>
     <Circle cx="50" cy="50" r="50" fill={NAVY} />
     <Path d={LOGO_LETTERS} fill="#FFFFFF" />
   </Svg>
@@ -311,30 +311,74 @@ export function PaymentReceipt({ org, d, printed }: { org: Org; d: PaymentReceip
 
 export type ReceiptData = { receiptNo: string; date: string; donor: string; address: string; pan: string; amount: string; words: string; fund: string; mode: string; reference: string; cancelled: boolean };
 
+/** One dotted line of the receipt slip: a serif label, the value written on the dots. */
+function SlipLine({ label, value, after, afterValue, mono }: { label?: React.ReactNode; value?: string; after?: string; afterValue?: string; mono?: boolean }) {
+  const dots = { borderBottomWidth: 1, borderBottomColor: NAVY, borderBottomStyle: "dotted" as const, paddingLeft: 4, paddingBottom: 1, minHeight: 18 };
+  return (
+    <View style={{ flexDirection: "row", alignItems: "flex-end", marginTop: 11 }} wrap={false}>
+      {label && <Text style={{ fontFamily: "Times-Roman", fontSize: 13.5, marginRight: 4 }}>{label}</Text>}
+      <Text style={[{ flexGrow: 1, flexShrink: 1, flexBasis: 0, fontSize: 12.5 }, dots, mono ? s.mono : {}]}>{value || " "}</Text>
+      {after && <Text style={{ fontFamily: "Times-Roman", fontSize: 13.5, marginHorizontal: 4 }}>{after}</Text>}
+      {after && <Text style={[{ flexGrow: 1, flexShrink: 1, flexBasis: 0, fontSize: 12.5 }, dots]}>{afterValue || " "}</Text>}
+    </View>
+  );
+}
+
+/**
+ * Donation receipt, laid out like MHF's printed receipt book (half A4, landscape): seal, name and
+ * address, receipt number in red, "Received with thanks from", amount in words, towards / by
+ * cash or cheque, the boxed amount and the authorised signatory. Used for money into every fund.
+ */
 export function Receipt({ org, d, printed }: { org: Org; d: ReceiptData; printed: Printed }) {
+  const RED = "#C8102E";
+  const how = [d.mode, d.reference].filter(Boolean).join(" · ");
   return (
     <Document title={`Receipt ${d.receiptNo}`}>
-      <Frame org={org} title={d.cancelled ? "Donation receipt — CANCELLED" : "Donation receipt"} subtitle={d.receiptNo} printed={printed}>
-        <View style={s.block}>
-          <View style={s.grid}>
-            <F label="Receipt no" value={d.receiptNo} mono /><F label="Date" value={d.date} />
-            <F label="Received with thanks from" value={d.donor} wide /><F label="Address" value={d.address} wide />
+      <Page size="A5" orientation="landscape" style={{ fontFamily: "Sans", color: NAVY, paddingTop: 18, paddingHorizontal: 18, paddingBottom: 26 }}>
+        <View style={{ flexGrow: 1, borderWidth: 1.2, borderColor: NAVY, paddingTop: 12, paddingBottom: 14, paddingHorizontal: 22 }}>
+          <View style={{ flexDirection: "row", alignItems: "center" }}>
+            <Seal size={62} />
+            <View style={{ flexGrow: 1, alignItems: "center", paddingLeft: 10 }}>
+              <View style={{ flexDirection: "row", alignItems: "flex-end" }}>
+                <Text style={{ fontFamily: "Times-Bold", fontSize: 22, letterSpacing: 0.6 }}>{org.name.toUpperCase()}</Text>
+                <Text style={{ fontFamily: "Times-Roman", fontSize: 11, marginLeft: 4, marginBottom: 3 }}>(R)</Text>
+              </View>
+              <Text style={{ fontSize: 11.5, textAlign: "center", marginTop: 3, maxWidth: 360 }}>{org.address || "Jamat Complex, 1st Floor, Near Noor Masjid, N.H.66, Bhatkal - 581 320"}</Text>
+            </View>
           </View>
-          <Text style={[s.amount, { marginTop: 6 }]}>{d.amount}</Text>
-          <Text style={s.note}>{d.words}</Text>
-          <View style={[s.grid, { marginTop: 10 }]}>
-            <F label="Fund" value={d.fund} /><F label="Mode" value={d.mode} /><F label="Reference" value={d.reference} mono />
-            {org.eightyGNo ? <F label="Donor PAN" value={d.pan ? `ending ${d.pan}` : "Not provided"} /> : null}
+
+          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", marginTop: 12 }}>
+            <View style={{ flexDirection: "row", alignItems: "flex-end" }}>
+              <Text style={{ fontFamily: "Times-Roman", fontSize: 13.5 }}>Receipt No. </Text>
+              <Text style={{ fontFamily: "PlexMono", fontSize: 17, color: RED }}>{d.receiptNo}</Text>
+            </View>
+            <View style={{ width: 170 }}><SlipLine label="Date:" value={d.date} /></View>
+          </View>
+
+          <SlipLine label="Received with thanks from" value={d.donor} />
+          <SlipLine value={d.address} />
+          {/* Times has no rupee sign: that one glyph is drawn in the app font. */}
+          <SlipLine label={<><Text style={{ fontFamily: "Sans", fontSize: 12.5 }}>₹</Text> (In Words)</>} value={d.words.replace(/^Rupees\s+/, "")} />
+          <SlipLine label="towards" value={`${d.fund} fund`} after="by Cash / Cheque" afterValue={how} />
+
+          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", marginTop: "auto", paddingTop: 16 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", borderWidth: 1.2, borderColor: NAVY, paddingVertical: 6, paddingHorizontal: 10, minWidth: 170 }}>
+              <Text style={{ fontSize: 20, fontWeight: 600 }}>{d.amount}</Text>
+            </View>
+            <View style={{ alignItems: "flex-end" }}>
+              {org.eightyGNo ? <Text style={{ fontSize: 8.5, marginBottom: 14, maxWidth: 230, textAlign: "right" }}>Eligible for deduction under section 80G of the Income-tax Act, 1961. Reg. no. {org.eightyGNo}{d.pan ? ` · Donor PAN ending ${d.pan}` : ""}</Text> : null}
+              <Text style={{ fontSize: 11.5 }}>Authorised Signatory</Text>
+            </View>
           </View>
         </View>
-        {org.eightyGNo ? (
-          <View style={s.block}>
-            <Text style={s.blockTitle}>Section 80G</Text>
-            <Text>Donations to {org.name} are eligible for deduction under section 80G of the Income-tax Act, 1961. Registration no. {org.eightyGNo}.</Text>
-          </View>
-        ) : null}
-        <View style={s.sigRow}><Text style={[s.sig, { marginLeft: "auto" }]}>Authorised signatory</Text></View>
-      </Frame>
+        {d.cancelled && (
+          <Text style={{ position: "absolute", top: 150, left: 120, fontSize: 64, fontFamily: "Times-Bold", color: RED, opacity: 0.22, transform: "rotate(-18deg)" }}>CANCELLED</Text>
+        )}
+        <View style={{ position: "absolute", bottom: 9, left: 18, right: 18, flexDirection: "row", justifyContent: "space-between", fontSize: 7, color: SLATE }} fixed>
+          <Text>{printed.reference}</Text>
+          <Text>Printed by {printed.by} · {printed.at}</Text>
+        </View>
+      </Page>
     </Document>
   );
 }
