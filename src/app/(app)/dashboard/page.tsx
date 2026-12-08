@@ -200,7 +200,7 @@ export default async function DashboardPage() {
                       <span className={cn("block truncate text-ui font-semibold", c.patient.isRedacted ? "font-mono text-redacted" : "text-navy-900")}>{c.patient.displayName}</span>
                       <span className="flex min-w-0 text-label text-slate-body">
                         <span className="shrink-0 font-mono">{c.caseNo}</span>
-                        <span className="truncate">{c.diseaseName && ` · ${c.diseaseName}`}{c.hospitalName && ` · ${c.hospitalName}`}</span>
+                        <span className="truncate max-sm:hidden">{c.diseaseName && ` · ${c.diseaseName}`}{c.hospitalName && ` · ${c.hospitalName}`}</span>
                       </span>
                     </span>
                     <span className="flex shrink-0 flex-col items-end gap-1">
