@@ -53,7 +53,7 @@ export function AppSidebar({ groups, footer, user }: { groups: NavGroup[]; foote
             <span>{it.label}</span>
           </Link>
         </SidebarMenuButton>
-        {!!it.badge && <SidebarMenuBadge className="top-2.5! right-2 rounded-full bg-pending-bg px-2 tabular-nums text-navy-900">{it.badge}</SidebarMenuBadge>}
+        {!!it.badge && <SidebarMenuBadge className="top-2.5! right-2 rounded-full bg-pending-bg px-2 tabular-nums text-navy-900 peer-data-[active=true]/menu-button:bg-navy-700 peer-data-[active=true]/menu-button:text-white!">{it.badge}</SidebarMenuBadge>}
       </SidebarMenuItem>
     );
   };
