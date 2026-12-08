@@ -35,10 +35,10 @@ export default async function DashboardPage() {
 
   const tiles: { label: string; value: string; note: string; href?: string; icon: LucideIcon; tone: keyof typeof TONES }[] = [
     ...(s.donations ? [{ label: "Donations received", value: formatINR(s.donations.cur), note: `${formatINRCompact(s.donations.prev)} last year`, href: "/donations", icon: HandCoins, tone: "approved" as const }] : []),
-    { label: "Pending decision", value: d.attention.pending.toLocaleString("en-IN"), note: "to approve or reject", href: "/applications?status=COMMITTEE_REVIEW", icon: Hourglass, tone: "pending" },
+    { label: "Pending decision", value: d.attention.pending.toLocaleString("en-IN"), note: "to decide", href: "/applications?status=COMMITTEE_REVIEW", icon: Hourglass, tone: "pending" },
     { label: "Approved, not paid", value: d.attention.toPay.toLocaleString("en-IN"), note: d.owedPaise != null ? `${formatINR(d.owedPaise)} to pay` : "cases waiting", href: "/applications?status=APPROVED,PARTIALLY_APPROVED,PAYMENT_PENDING", icon: Banknote, tone: "info" },
-    { label: "Unfinished drafts", value: d.attention.drafts.toLocaleString("en-IN"), note: "entries not saved as cases", href: "/applications?status=DRAFT", icon: FilePen, tone: "redacted" },
-    { label: "Missing documents", value: d.attention.missingDocs.toLocaleString("en-IN"), note: "cases without all papers", href: "/applications?pendingDocs=1", icon: FileWarning, tone: "rejected" },
+    { label: "Unfinished drafts", value: d.attention.drafts.toLocaleString("en-IN"), note: "not finished", href: "/applications?status=DRAFT", icon: FilePen, tone: "redacted" },
+    { label: "Missing documents", value: d.attention.missingDocs.toLocaleString("en-IN"), note: "papers missing", href: "/applications?pendingDocs=1", icon: FileWarning, tone: "rejected" },
     ...(can(ctx, "payments.read") ? [{ label: "Cheques not cleared", value: d.attention.unclearedCheques.toLocaleString("en-IN"), note: "after 30 days", href: "/payments?uncleared30=1", icon: Clock, tone: "redacted" as const }] : []),
   ];
 
@@ -107,12 +107,13 @@ export default async function DashboardPage() {
         )}
       </div>
 
-      <div className="flex flex-wrap gap-6">
+      {/* Two per row on a phone; on wider screens as many as fit, never one stretched alone. */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(180px,1fr))] sm:gap-6">
         {tiles.map((t) => (
-          <Link key={t.label} href={t.href ?? "#"} className={cn(card, "flex flex-[1_1_200px] flex-col gap-3 transition-shadow hover:shadow-[0_18px_40px_-20px_rgba(27,42,91,0.4)]")}>
+          <Link key={t.label} href={t.href ?? "#"} className={cn(card, "flex flex-col gap-3 p-4 sm:p-6 transition-shadow hover:shadow-[0_18px_40px_-20px_rgba(27,42,91,0.4)]")}>
             <span aria-hidden className={cn("grid size-12 place-items-center rounded-full", TONES[t.tone])}><t.icon className="size-5" /></span>
-            <span>
-              <span className="block text-h1 tabular-nums text-navy-900">{t.value}</span>
+            <span className="min-w-0">
+              <span className="block truncate text-h2 tabular-nums text-navy-900 sm:text-h1">{t.value}</span>
               <span className="block text-ui text-slate-body">{t.label}</span>
             </span>
             <span className={cn("self-start rounded-full px-3 py-0.5 text-label", TONES[t.tone])}>{t.note}</span>
@@ -137,7 +138,8 @@ export default async function DashboardPage() {
             >
               {d.paidByMonth.map((m) => (
                 <div key={m.month} className="flex h-full flex-col items-center justify-end gap-2">
-                  <span className={cn("text-caption tabular-nums", m.month === thisMonth ? "font-medium text-navy-700" : "text-slate-body")}>
+                  {/* On a phone only the current and the best month are labelled, so the labels do not overlap. */}
+                  <span className={cn("text-caption tabular-nums", m.month === thisMonth ? "font-medium text-navy-700" : "text-slate-body", m.month !== thisMonth && m.paid !== maxPaid && "max-sm:invisible")}>
                     {m.paid > 0 ? formatINRCompact(BigInt(Math.round(m.paid * 100))) : ""}
                   </span>
                   <div
@@ -190,17 +192,17 @@ export default async function DashboardPage() {
             <ul className="mt-2">
               {d.recentCases.map((c) => (
                 <li key={c.id} className="border-t border-paper first:border-t-0">
-                  <Link href={`/applications/${c.id}`} className="flex min-h-17 flex-wrap items-center gap-x-4 gap-y-2 rounded-xl py-2 hover:bg-paper">
+                  <Link href={`/applications/${c.id}`} className="flex min-h-17 items-center gap-3 rounded-xl py-2 hover:bg-paper sm:gap-4">
                     <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-2xl bg-navy-50 text-ui font-bold text-navy-700">
                       {c.patient.isRedacted ? <UserRound className="size-5" /> : initials(c.patient.displayName)}
                     </span>
-                    <span className="min-w-0 flex-[1_1_200px]">
+                    <span className="min-w-0 flex-1">
                       <span className={cn("block truncate text-ui font-semibold", c.patient.isRedacted ? "font-mono text-redacted" : "text-navy-900")}>{c.patient.displayName}</span>
                       <span className="block truncate text-label text-slate-body">
                         <span className="font-mono">{c.caseNo}</span>{c.diseaseName && ` · ${c.diseaseName}`}{c.hospitalName && ` · ${c.hospitalName}`}
                       </span>
                     </span>
-                    <span className="flex flex-col items-end gap-1">
+                    <span className="flex shrink-0 flex-col items-end gap-1">
                       <span className="text-ui font-semibold tabular-nums text-navy-900">{formatINR(c.approvedPaise)}</span>
                       <StatusBadge status={c.status} />
                     </span>

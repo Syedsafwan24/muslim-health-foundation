@@ -47,7 +47,7 @@ export function AppSidebar({ groups, footer, user }: { groups: NavGroup[]; foote
     const Icon = ICONS[it.icon];
     return (
       <SidebarMenuItem key={it.href}>
-        <SidebarMenuButton asChild isActive={active(it.href)} tooltip={it.label} className="h-11 rounded-[14px] px-3 text-navy-100 hover:bg-white/10 hover:text-white data-[active=true]:bg-white data-[active=true]:font-semibold data-[active=true]:text-navy-700 group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-11! group-data-[collapsible=icon]:justify-center">
+        <SidebarMenuButton asChild isActive={active(it.href)} tooltip={it.label} className="h-11 rounded-[14px] px-3 text-navy-100 hover:bg-white/10 hover:text-white data-[active=true]:bg-white data-[active=true]:font-semibold data-[active=true]:text-navy-700 group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-11! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0! group-data-[collapsible=icon]:[&>span]:hidden">
           <Link href={it.href}>
             <Icon aria-hidden />
             <span>{it.label}</span>

@@ -55,9 +55,9 @@ export function Topbar({
         options={years.map((y) => ({ value: y, label: `FY ${y}` }))}
       />
 
-      <button type="button" onClick={() => setPaletteOpen(true)} className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full bg-sheet px-4 text-left text-ui text-slate-body shadow-[0_8px_20px_-16px_rgba(27,42,91,0.4)] hover:text-navy-900 sm:max-w-md">
+      <button type="button" onClick={() => setPaletteOpen(true)} className="flex h-11 min-w-11 flex-1 items-center justify-center gap-2 rounded-full bg-sheet px-3 sm:justify-start sm:px-4 text-left text-ui text-slate-body shadow-[0_8px_20px_-16px_rgba(27,42,91,0.4)] hover:text-navy-900 sm:max-w-md">
         <Search aria-hidden className="size-4 shrink-0" />
-        <span className="truncate">Search cases, people, vouchers…</span>
+        <span className="truncate max-sm:sr-only">Search cases, people, vouchers…</span>
         <kbd className="ml-auto hidden rounded-badge border border-rule bg-paper px-1.5 font-mono text-caption whitespace-nowrap lg:inline">Ctrl K</kbd>
       </button>
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
