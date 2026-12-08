@@ -73,6 +73,7 @@ describe("an approved case from entry to paid", () => {
   });
 
   it("cannot be saved as a case without the approved amount; documents can come later", async () => {
+    await as("GENERAL_SECRETARY");
     const noAmount = await apps.submitApplication({ id: appId, payment: null });
     expect(noAmount.ok).toBe(false);
     if (!noAmount.ok) expect(noAmount.error).toMatch(/approved amount/);
@@ -87,7 +88,7 @@ describe("an approved case from entry to paid", () => {
     const base = paper(`No Father ${stamp}`, 100000n);
     const d = ok(await apps.saveApplication({ ...base, applicant: { ...base.applicant, fatherName: "", addressLine: "" } }));
     await attachRequired(d.id);
-    const r = await apps.submitApplication({ id: d.id, payment: null });
+    const r = await apps.submitApplication({ id: d.id, decision: "PENDING", payment: null });
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.error).toMatch(/applicant.s father name, applicant.s address/);
   });
@@ -128,7 +129,9 @@ describe("an approved case from entry to paid", () => {
   it("rejects a recorded case later, with remarks, and it can no longer be paid", async () => {
     await as("OPERATOR");
     const d = ok(await apps.saveApplication(paper(`Rejected Later ${stamp}`, 300000n)));
+    await as("GENERAL_SECRETARY");
     ok(await apps.submitApplication({ id: d.id, payment: null }));
+    await as("OPERATOR");
     expect((await apps.rejectApplication({ id: d.id, remarks: "covered by insurance" })).ok).toBe(false); // operators cannot decide
     await as("GENERAL_SECRETARY");
     expect((await apps.rejectApplication({ id: d.id, remarks: "" })).ok).toBe(false);
@@ -141,6 +144,50 @@ describe("an approved case from entry to paid", () => {
     const bankId = (await prisma.bank.findFirstOrThrow({ where: { isOwnAccount: true } })).id;
     const pay = await pays.recordPayment({ applicationId: d.id, mode: "CHEQUE", chequeNo: `R${stamp}`.slice(0, 12), bankId, paymentDate: toDateInput(new Date()), towards: "HOSPITAL_BILL", hospitalId, fundId: zakatId, amountPaise: 300000n });
     expect(pay.ok).toBe(false);
+  });
+
+  it("lets an operator record a case as pending, and only the general secretary approve it", async () => {
+    await as("OPERATOR");
+    const d = ok(await apps.saveApplication({ ...paper(`Pending Case ${stamp}`, null), applicant: { ...paper("", null).applicant, fullName: `Pending Case ${stamp}`, occupation: "Fisherman" } }));
+    expect((await apps.submitApplication({ id: d.id, payment: null })).ok).toBe(false); // an operator cannot approve
+    const s = ok(await apps.submitApplication({ id: d.id, decision: "PENDING", payment: null }));
+    expect(s.caseNo).toMatch(/^MHF\//);
+    let a = await prisma.application.findUniqueOrThrow({ where: { id: d.id }, include: { applicant: true } });
+    expect(a.status).toBe("COMMITTEE_REVIEW");
+    expect(a.applicant.occupation).toBe("Fisherman");
+    expect(a.decidedById).toBeNull();
+    // Not payable while pending.
+    await as("ACCOUNTANT");
+    const bankId = (await prisma.bank.findFirstOrThrow({ where: { isOwnAccount: true } })).id;
+    expect((await pays.recordPayment({ applicationId: d.id, mode: "CHEQUE", chequeNo: `P${stamp}`.slice(0, 12), bankId, paymentDate: toDateInput(new Date()), towards: "HOSPITAL_BILL", hospitalId, fundId: zakatId, amountPaise: 100000n })).ok).toBe(false);
+    await as("OPERATOR");
+    expect((await apps.approveApplication({ id: d.id, approvedAmountPaise: 100000n })).ok).toBe(false);
+    await as("GENERAL_SECRETARY");
+    expect((await apps.approveApplication({ id: d.id, approvedAmountPaise: 9000000n })).ok).toBe(false); // more than the approx expenses
+    ok(await apps.approveApplication({ id: d.id, approvedAmountPaise: 150000n }));
+    a = await prisma.application.findUniqueOrThrow({ where: { id: d.id }, include: { applicant: true } });
+    expect(a.status).toBe("APPROVED");
+    expect(a.approvedAmountPaise).toBe(150000n);
+    expect(await prisma.auditLog.count({ where: { entityId: d.id, action: "APPROVE" } })).toBe(1);
+  });
+
+  it("records a draft as rejected only with remarks, and rejects a pending case", async () => {
+    await as("GENERAL_SECRETARY");
+    const d = ok(await apps.saveApplication(paper(`Rejected At Entry ${stamp}`, null)));
+    expect((await apps.submitApplication({ id: d.id, decision: "REJECTED", payment: null })).ok).toBe(false);
+    ok(await apps.submitApplication({ id: d.id, decision: "REJECTED", remarks: "not a medical case", payment: null }));
+    expect((await prisma.application.findUniqueOrThrow({ where: { id: d.id } })).rejectionReason).toBe("not a medical case");
+
+    await as("OPERATOR");
+    const p = ok(await apps.saveApplication(paper(`Pending Then Rejected ${stamp}`, null)));
+    ok(await apps.submitApplication({ id: p.id, decision: "PENDING", payment: null }));
+    await as("GENERAL_SECRETARY");
+    ok(await apps.rejectApplication({ id: p.id, remarks: "family can afford it" }));
+    expect((await prisma.application.findUniqueOrThrow({ where: { id: p.id } })).status).toBe("REJECTED");
+    // Reopening a case that was never approved sends it back to pending.
+    await as("SUPER_ADMIN");
+    ok(await apps.reopenApplication({ id: p.id, reason: "new income papers" }));
+    expect((await prisma.application.findUniqueOrThrow({ where: { id: p.id } })).status).toBe("COMMITTEE_REVIEW");
   });
 
   it("caps payments at the approved amount unless overridden", async () => {
@@ -202,7 +249,9 @@ describe("an approved case from entry to paid", () => {
     const form = paper(`Delete Me ${stamp}`, 200000n);
     const d = ok(await apps.saveApplication(form));
     await attachRequired(d.id);
+    await as("GENERAL_SECRETARY");
     ok(await apps.submitApplication({ id: d.id, payment: null }));
+    await as("OPERATOR");
     const a = await prisma.application.findUniqueOrThrow({ where: { id: d.id } });
 
     // Only the super admin may delete.
@@ -243,7 +292,9 @@ describe("an approved case from entry to paid", () => {
     const form = paper(`Approval Rule ${stamp}`, 300000n);
     const d = ok(await apps.saveApplication(form));
     await attachRequired(d.id);
+    await as("GENERAL_SECRETARY");
     ok(await apps.submitApplication({ id: d.id, payment: null }));
+    await as("OPERATOR");
     const a = await prisma.application.findUniqueOrThrow({ where: { id: d.id } });
     const raise = { ...form, id: d.id, applicant: { ...form.applicant, personId: a.applicantId }, case: { ...form.case, approvedAmountPaise: 400000n } };
     const r = await apps.saveApplication(raise);

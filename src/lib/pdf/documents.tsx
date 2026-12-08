@@ -174,14 +174,14 @@ function LongLn({ label, value }: { label: string; value: string }) {
 /** One person block of the paper form. Redacted people arrive already blanked by the server. */
 export type PaperPerson = {
   name: string; father: string; spouseLabel: string; spouse: string; address: string;
-  marital: string; age: string; gender: string; religion: string; mobile: string;
+  marital: string; age: string; gender: string; religion: string; occupation: string; mobile: string;
 };
 
 export type CaseSheetData = {
   caseNo: string; status: string; date: string;
   applicant: PaperPerson; patient: PaperPerson | null; // null: the applicant is the patient
   relation: string; dependent: string; introducedBy: string; doctor: string;
-  problem: string; approxExpense: string; approved: string; hospital: string;
+  problem: string; approxExpense: string; approved: string; hospital: string; monthlyIncome: string; familyIncome: string;
   payments: { cheque: string; amount: string; bank: string; date: string; mode: string; towards: string; hospital: string; remark: string }[];
 };
 
@@ -192,6 +192,7 @@ function PersonLines({ who, p }: { who: "Applicant" | "Patient"; p: PaperPerson 
       <Ln cells={[["Father Name", p.father]]} />
       <Ln cells={[[p.spouseLabel, p.spouse]]} />
       <Ln cells={[[`${who} Address`, p.address]]} />
+      <Ln cells={[["Occupation", p.occupation]]} />
       <Ln cells={[["Marital status", p.marital, COL.a], ["Age", p.age, COL.b], ["Gender", p.gender, COL.c]]} />
     </>
   );
@@ -222,6 +223,7 @@ export function CaseSheet({ org, d, printed }: { org: Org; d: CaseSheetData; pri
         <LongLn label="Major Problem of the Patient" value={d.problem} />
         {/* The last lines of the case stay with the applicant's signature. */}
         <View wrap={false}>
+          <Ln cells={[["Monthly income (patient)", d.monthlyIncome, COL.a + COL.b], ["Family income", d.familyIncome, COL.c]]} />
           <Ln cells={[["Approx Hospital Expenses", d.approxExpense, COL.a + COL.b], ["Approved", d.approved, COL.c]]} />
           <Ln cells={[["Name of the Hospital", d.hospital]]} />
           <Text style={[s.paperSig, { textAlign: "right" }]}>Signature App / PT</Text>

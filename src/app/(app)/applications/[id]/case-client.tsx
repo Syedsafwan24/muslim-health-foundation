@@ -13,10 +13,10 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { FormField, MoneyInput, Select, TextArea, TextInput } from "@/components/app/inputs";
 import { formatINR } from "@/lib/money";
 import { toDateInput } from "@/lib/fy";
-import { ATTACHMENT_TYPE, CASE_DOCUMENTS, options, PAYMENT_MODE, TOWARDS } from "@/lib/labels";
+import { ATTACHMENT_TYPE, CASE_DOCUMENTS, options, PAYMENT_MODE, SIGNED_COPY, TOWARDS } from "@/lib/labels";
 import { paymentSchema, type PaymentInput } from "@/lib/validators";
 import type { ActionResult } from "@/lib/action";
-import { closeApplicationFile, deleteDraft, endReveal, rejectApplication, reopenApplication, revealIdentity } from "../actions";
+import { approveApplication, closeApplicationFile, deleteDraft, endReveal, rejectApplication, reopenApplication, revealIdentity } from "../actions";
 import { deleteAttachment, uploadAttachments, verifyAttachment } from "../attachment-actions";
 import { useAddDialog } from "../add-dialog";
 import { cancelPayment, markBounced, markCleared, markIssued, recordPayment } from "@/app/(app)/payments/actions";
@@ -78,6 +78,43 @@ export function CaseDecisionButton({ id, caseNo, kind }: { id: string; caseNo: s
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
             <Button type="submit" disabled={pending} variant={reject ? "destructive" : "default"}>{reject ? "Reject application" : "Reopen case"}</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** Approve a pending case with the amount MHF will pay. */
+export function ApproveButton({ id, caseNo, maxPaise }: { id: string; caseNo: string; maxPaise: bigint | null }) {
+  const [open, setOpen] = useState(false);
+  const [amount, setAmount] = useState<bigint | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const { pending, run } = useRun();
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild><Button><Check aria-hidden /> Approve</Button></DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Approve {caseNo}</DialogTitle>
+          <DialogDescription>Enter the amount MHF will pay. Payments can be recorded once it is approved.</DialogDescription>
+        </DialogHeader>
+        <form
+          className="space-y-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!amount) return setError("Enter the approved amount");
+            if (maxPaise != null && amount > maxPaise) return setError(`Cannot be more than the approx hospital expenses (${formatINR(maxPaise)})`);
+            setError(null);
+            run(() => approveApplication({ id, approvedAmountPaise: amount }), `Case ${caseNo} approved`, () => setOpen(false));
+          }}
+        >
+          <FormField id="approve-amount" label="Approved amount (INR)" hint={maxPaise != null ? `Approx hospital expenses: ${formatINR(maxPaise)}` : undefined} error={error ?? undefined} required>
+            <MoneyInput id="approve-amount" value={amount} onChange={(v) => { setAmount(v); setError(null); }} invalid={!!error} />
+          </FormField>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
+            <Button type="submit" disabled={pending}>Approve</Button>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -212,21 +249,26 @@ export type SlotFile = { id: string; type: string; mimeType: string; locked: boo
  * One numbered slot per document the office collects (Aadhaar/ration card, MHF form, hospital
  * letter, bill/receipt). Each slot uploads straight to its own type — no type picker.
  */
-export function DocumentSlots({ applicationId, files, maxMb, canUpload, canVerify, canDelete }: {
+export function DocumentSlots({ applicationId, files, maxMb, canUpload, canVerify, canDelete, signed }: {
   applicationId: string;
   files: SlotFile[];
   maxMb: number;
   canUpload: boolean;
   canVerify: boolean;
   canDelete: boolean;
+  /** Show the signed-copy slot (once a payment exists); it stays open after the file closes. */
+  signed?: { canUpload: boolean };
 }) {
-  const others = files.filter((f) => !CASE_DOCUMENTS.some((d) => d.type === f.type));
+  const others = files.filter((f) => !CASE_DOCUMENTS.some((d) => d.type === f.type) && !(signed && f.type === SIGNED_COPY.type));
   return (
     <div className="space-y-3">
       <ol className="space-y-3">
         {CASE_DOCUMENTS.map((d, i) => (
           <Slot key={d.type} n={i + 1} doc={d} applicationId={applicationId} files={files.filter((f) => f.type === d.type)} maxMb={maxMb} canUpload={canUpload} canVerify={canVerify} canDelete={canDelete} />
         ))}
+        {signed && (
+          <Slot n={CASE_DOCUMENTS.length + 1} doc={SIGNED_COPY} applicationId={applicationId} files={files.filter((f) => f.type === SIGNED_COPY.type)} maxMb={maxMb} canUpload={signed.canUpload} canVerify={canVerify} canDelete={canDelete} />
+        )}
       </ol>
       {others.length > 0 && (
         <div className="rounded-sheet border border-rule p-4">
@@ -247,7 +289,7 @@ export function DocumentSlots({ applicationId, files, maxMb, canUpload, canVerif
 
 function Slot({ n, doc, applicationId, files, maxMb, canUpload, canVerify, canDelete }: {
   n: number;
-  doc: (typeof CASE_DOCUMENTS)[number];
+  doc: (typeof CASE_DOCUMENTS)[number] | typeof SIGNED_COPY;
   applicationId: string;
   files: SlotFile[];
   maxMb: number;

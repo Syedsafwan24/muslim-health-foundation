@@ -119,6 +119,7 @@ model Person {
   ageRecordedAt  DateTime?                       // so age can be aged forward in reports
   maritalStatus  MaritalStatus @default(UNKNOWN)
   religion       String?                         // sensitive: never a report dimension
+  occupation     String?
   mobile         String?
   altMobile      String?
   addressLine    String?
@@ -336,7 +337,8 @@ model Application {
   // Zakat eligibility — ALL aid is Zakat, so this block is mandatory before APPROVED.
   // Confirm the exact field list with the client (open question 4) before finalising.
   zakatCategory        ZakatCategory?
-  monthlyIncomePaise   BigInt?
+  monthlyIncomePaise   BigInt?                    // the patient's own monthly income
+  familyIncomePaise    BigInt?                    // the whole household's monthly income
   dependentsSupported  Int?
   ownsHouse            Boolean?
   ownsAgriLand         Boolean?

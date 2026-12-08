@@ -48,7 +48,7 @@ const FORBIDDEN_KEYS = [
   "payeeName", "introducedByName", "introducedByPhone", "attendingDoctor", "eligibilityNote", "watchNote", "altMobile", "pincode", "dateOfBirth",
 ];
 /** Hospitals have a city too, so these are only checked on person objects. */
-const PERSON_ONLY_KEYS = ["city", "areaName", "areaId"];
+const PERSON_ONLY_KEYS = ["city", "areaName", "areaId", "occupation"];
 const json = (v: unknown) => JSON.stringify(v, (_k, x) => (typeof x === "bigint" ? x.toString() : x));
 
 // Markers written into the test DB (restored afterwards) so a leak is a plain string match.

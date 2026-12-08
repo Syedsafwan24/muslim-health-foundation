@@ -21,7 +21,7 @@ function personDefaults(p: PersonView): PersonInput {
   if (p.isRedacted) throw new Error("unreachable: edit is never served masked");
   return {
     personId: p.id, fullName: p.fullName, fatherName: p.fatherName ?? "", husbandName: p.husbandName ?? "", gender: p.gender ?? undefined,
-    ageYears: p.age ?? "", maritalStatus: p.maritalStatus, religion: p.religion ?? "", mobile: p.mobile ?? "", altMobile: p.altMobile ?? "",
+    ageYears: p.age ?? "", maritalStatus: p.maritalStatus, religion: p.religion ?? "", occupation: p.occupation ?? "", mobile: p.mobile ?? "", altMobile: p.altMobile ?? "",
     addressLine: p.addressLine ?? "", areaId: p.areaId ?? "", city: p.city ?? "", pincode: p.pincode ?? "", idType: p.idType, idNumber: "",
   };
 }
@@ -67,6 +67,8 @@ export default async function EditApplicationPage({ params, searchParams }: { pa
         maxMb={maxMb}
         isDraft={a.status === "DRAFT"}
         canPay={can(ctx, "payments.write")}
+        canDecide={can(ctx, "applications.decide")}
+        pending={a.status === "COMMITTEE_REVIEW"}
         initialId={a.id}
         initialCaseNo={a.caseNo}
         initialStep={Math.min(4, Math.max(0, step - 1))}
@@ -87,7 +89,7 @@ export default async function EditApplicationPage({ params, searchParams }: { pa
             approxExpensePaise: a.approxExpensePaise, requestedAmountPaise: a.requestedAmountPaise, approvedAmountPaise: a.approvedAmountPaise, priority: a.priority,
           },
           eligibility: {
-            zakatCategory: a.zakatCategory, monthlyIncomePaise: a.monthlyIncomePaise, dependentsSupported: a.dependentsSupported ?? "",
+            zakatCategory: a.zakatCategory, monthlyIncomePaise: a.monthlyIncomePaise, familyIncomePaise: a.familyIncomePaise, dependentsSupported: a.dependentsSupported ?? "",
             ownsHouse: a.ownsHouse, ownsAgriLand: a.ownsAgriLand, savingsOrGoldNote: a.savingsOrGoldNote ?? "", existingDebtPaise: a.existingDebtPaise,
             eligibilityNote: a.eligibilityNote ?? "", authorisationReceived: a.authorisationReceived,
           },

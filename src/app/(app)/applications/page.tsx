@@ -53,7 +53,7 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
       <FilterBar
         filters={[
           { name: "q", label: "Search", type: "search", placeholder: ctx.meetingMode ? "Case number or person code" : "Case number, name, mobile or person code" },
-          { name: "status", label: "Status", type: "select", options: [{ value: "DRAFT", label: "Draft" }, { value: "APPROVED,PARTIALLY_APPROVED,PAYMENT_PENDING", label: "Not paid yet" }, { value: "PAID,CLOSED", label: "Paid" }, { value: "REJECTED", label: "Rejected" }] },
+          { name: "status", label: "Status", type: "select", options: [{ value: "DRAFT", label: "Draft" }, { value: "COMMITTEE_REVIEW", label: "Pending decision" }, { value: "APPROVED,PARTIALLY_APPROVED,PAYMENT_PENDING", label: "Not paid yet" }, { value: "PAID,CLOSED", label: "Paid" }, { value: "REJECTED", label: "Rejected" }] },
           { name: "hospital", label: "Hospital", type: "select", options: m.hospitals.map((h) => ({ value: h.id, label: h.label })) },
           { name: "disease", label: "Major problem", type: "select", options: m.categories.flatMap((c) => c.diseases.map((d) => ({ value: d.id, label: `${d.name} (${c.name})` }))) },
           { name: "category", label: "Category", type: "select", options: m.categories.map((c) => ({ value: c.id, label: c.name })) },

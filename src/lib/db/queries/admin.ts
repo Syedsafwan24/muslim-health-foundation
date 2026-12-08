@@ -143,12 +143,14 @@ export async function globalSearch(ctx: ViewContext, q: string) {
 /** Derived notifications (no table): what needs this user's attention. */
 export async function shellCounts(ctx: ViewContext) {
   const thirtyDaysAgo = new Date(Date.now() - 30 * 864e5);
-  const [drafts, toPay, uncleared] = await Promise.all([
+  const [drafts, pending, toPay, uncleared] = await Promise.all([
     prisma.application.count({ where: { status: "DRAFT", ...(can(ctx, "applications.decide") ? {} : { createdById: ctx.userId }) } }),
+    can(ctx, "applications.decide") ? prisma.application.count({ where: { status: "COMMITTEE_REVIEW" } }) : 0,
     prisma.application.count({ where: { status: { in: ["APPROVED", "PARTIALLY_APPROVED", "PAYMENT_PENDING"] } } }),
     prisma.payment.count({ where: { status: "ISSUED", clearedAt: null, paymentDate: { lt: thirtyDaysAgo } } }),
   ]);
   const notices: { label: string; count: number; href: string }[] = [];
+  if (can(ctx, "applications.decide")) notices.push({ label: "Cases pending your decision", count: pending, href: "/applications?status=COMMITTEE_REVIEW" });
   if (can(ctx, "applications.write")) notices.push({ label: "Unfinished entries (drafts)", count: drafts, href: "/applications?status=DRAFT" });
   if (can(ctx, "payments.write")) {
     notices.push({ label: "Approved cases waiting for payment", count: toPay, href: "/applications?status=APPROVED,PARTIALLY_APPROVED,PAYMENT_PENDING" });

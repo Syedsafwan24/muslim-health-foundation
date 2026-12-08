@@ -175,6 +175,7 @@ async function main() {
           ageRecordedAt: new Date(),
           maritalStatus: age < 20 ? "UNMARRIED" : pick(["MARRIED", "MARRIED", "MARRIED", "WIDOW", "UNMARRIED", "DIVORCED"] as const),
           religion: "Islam",
+          occupation: age < 18 ? "Student" : pick(["Fisherman", "Daily wage labourer", "Shopkeeper", "Driver", "Housewife", "Tailor", "Mason", "Retired", "Not working"]),
           mobile,
           addressLine: `H.No. ${int(1, 400)}, ${pick(["Main Road", "Masjid Lane", "Cross Road", "Colony"])}, ${pick(areas).name}, Bhatkal`,
           identityHash: identityHash(fullName, mobile),
@@ -236,7 +237,7 @@ async function main() {
   // 40 this FY, 14 last FY (paid or closed) so the year-on-year figures have something to compare.
   const put = await storage();
   const statuses: ApplicationStatus[] = [
-    ...Array(3).fill("DRAFT"), ...Array(10).fill("APPROVED"), ...Array(2).fill("REJECTED"), ...Array(8).fill("PAYMENT_PENDING"),
+    ...Array(3).fill("DRAFT"), ...Array(8).fill("APPROVED"), ...Array(2).fill("COMMITTEE_REVIEW"), ...Array(2).fill("REJECTED"), ...Array(8).fill("PAYMENT_PENDING"),
     ...Array(12).fill("PAID"), ...Array(5).fill("CLOSED"),
   ];
   const plan: { status: ApplicationStatus; date: Date }[] = [
@@ -256,6 +257,7 @@ async function main() {
     const hospital = pick(hospitals.slice(0, 10));
     const approx = int(40, 600) * 1000;
     const isDraft = status === "DRAFT";
+    const isPending = status === "COMMITTEE_REVIEW";
     const serial = isDraft ? 0 : (caseSerial[fy] = (caseSerial[fy] ?? 0) + 1);
     const approved = Math.round((approx * (0.4 + rnd() * 0.5)) / 1000) * 1000;
 
@@ -276,12 +278,14 @@ async function main() {
         diseaseId: pick(diseases).id,
         approxExpensePaise: rupees(approx),
         status,
-        approvedAmountPaise: rupees(approved),
+        approvedAmountPaise: isPending ? null : rupees(approved),
+        monthlyIncomePaise: rnd() < 0.4 ? null : rupees(int(3, 15) * 1000),
+        familyIncomePaise: rupees(int(6, 30) * 1000),
         // Paid cases have a closed file; rejected ones carry the remarks.
         lockedAt: ["PAYMENT_PENDING", "PAID", "CLOSED"].includes(status) ? date : null,
         rejectionReason: status === "REJECTED" ? "Treatment is covered by the government scheme (Ayushman Bharat)." : null,
-        decidedById: isDraft ? null : gensec.id,
-        decidedAt: isDraft ? null : date,
+        decidedById: isDraft || isPending ? null : gensec.id,
+        decidedAt: isDraft || isPending ? null : date,
         createdById: operator.id,
         createdAt: date,
       },
@@ -289,7 +293,7 @@ async function main() {
 
     const history: [ApplicationStatus | null, ApplicationStatus][] = [[null, "DRAFT"]];
     if (!isDraft) {
-      history.push(["DRAFT", "APPROVED"]);
+      history.push(["DRAFT", isPending ? "COMMITTEE_REVIEW" : "APPROVED"]);
       if (status === "PAYMENT_PENDING") history.push(["APPROVED", "PAYMENT_PENDING"]);
       if (status === "REJECTED") history.push(["APPROVED", "REJECTED"]);
       if (status === "PAID" || status === "CLOSED") history.push(["APPROVED", "PAID"]);

@@ -44,12 +44,12 @@ function paperPerson(p: PersonView): PaperPerson {
   const gender = p.gender ? GENDER[p.gender] : "";
   if (p.isRedacted) {
     const h = "Hidden";
-    return { name: `Hidden — meeting mode (${p.personCode})`, father: h, spouseLabel: spouseLabel(p.gender), spouse: h, address: h, marital: MARITAL[p.maritalStatus], age: p.ageBand ?? "", gender, religion: h, mobile: h };
+    return { name: `Hidden — meeting mode (${p.personCode})`, father: h, spouseLabel: spouseLabel(p.gender), spouse: h, address: h, marital: MARITAL[p.maritalStatus], age: p.ageBand ?? "", gender, religion: h, occupation: h, mobile: h };
   }
   return {
     name: p.fullName, father: p.fatherName ?? "", spouseLabel: spouseLabel(p.gender), spouse: p.husbandName ?? "",
     address: [p.addressLine, p.areaName, p.city, p.pincode].filter(Boolean).join(", "), marital: MARITAL[p.maritalStatus],
-    age: p.age != null ? String(p.age) : "", gender, religion: p.religion ?? "", mobile: p.mobile ?? "",
+    age: p.age != null ? String(p.age) : "", gender, religion: p.religion ?? "", occupation: p.occupation ?? "", mobile: p.mobile ?? "",
   };
 }
 
@@ -88,6 +88,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ report: 
             problem: a.disease ? `${a.disease.name} (${a.disease.categoryName})` : a.majorProblem ?? "",
             approxExpense: a.approxExpensePaise != null ? formatINR(a.approxExpensePaise) : "",
             approved: a.approvedAmountPaise != null ? formatINR(a.approvedAmountPaise) : "",
+            monthlyIncome: a.eligibility.monthlyIncomePaise != null ? formatINR(a.eligibility.monthlyIncomePaise) : "",
+            familyIncome: a.eligibility.familyIncomePaise != null ? formatINR(a.eligibility.familyIncomePaise) : "",
             hospital: a.hospital ? `${a.hospital.name}${a.hospital.city ? `, ${a.hospital.city}` : ""}` : "",
             payments: a.payments.map((p) => ({
               cheque: p.chequeNo ?? p.referenceNo ?? "", amount: formatINR(p.amountPaise), bank: p.bankName ?? "", date: fmtDate(p.paymentDate),

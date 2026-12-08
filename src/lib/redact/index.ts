@@ -61,6 +61,7 @@ export type PersonFull = {
   dateOfBirth: Date | null;
   maritalStatus: MaritalStatus;
   religion: string | null;
+  occupation: string | null;
   mobile: string | null;
   altMobile: string | null;
   addressLine: string | null;
@@ -107,6 +108,7 @@ export function redactPerson(p: PersonRow, ctx: Pick<ViewContext, "meetingMode">
     dateOfBirth: p.dateOfBirth,
     maritalStatus: p.maritalStatus,
     religion: p.religion,
+    occupation: p.occupation,
     mobile: p.mobile,
     altMobile: p.altMobile,
     addressLine: p.addressLine,

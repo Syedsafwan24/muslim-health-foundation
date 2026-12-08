@@ -13,7 +13,7 @@ import { requireViewContext, UnauthenticatedError } from "@/lib/auth/context";
 import { sha256 } from "@/lib/crypto";
 import { deleteObjects, putObject } from "@/lib/storage";
 import { getSettings } from "@/lib/settings";
-import { ATTACHMENT_TYPE, CASE_DOCUMENTS } from "@/lib/labels";
+import { ATTACHMENT_TYPE, CASE_DOCUMENTS, SIGNED_COPY } from "@/lib/labels";
 import { id } from "@/lib/validators";
 import { isLocked } from "@/lib/applications/transitions";
 
@@ -62,7 +62,9 @@ export async function uploadAttachments(form: FormData): Promise<ActionResult<{ 
 
     const app = await prisma.application.findFirst({ where: { id: applicationId }, select: { id: true, caseNo: true, status: true, lockedAt: true, _count: { select: { attachments: { where: { deletedAt: null } } } } } });
     if (!app) throw new UserError("That case no longer exists.");
-    if (isLocked(app)) throw new UserError(`Case ${app.caseNo} is closed. Only the super admin can reopen it to add documents.`);
+    // The signed copy is the one document added after payment, so it is allowed on a closed file.
+    const signedCopy = type === SIGNED_COPY.type && app.status !== "REJECTED";
+    if (isLocked(app) && !signedCopy) throw new UserError(`Case ${app.caseNo} is closed. Only the super admin can reopen it to add documents.`);
     const s = await getSettings(["documents.maxFileMb", "documents.maxFilesPerCase"]);
     if (app._count.attachments + files.length > s["documents.maxFilesPerCase"]) {
       throw new UserError(`A case can hold ${s["documents.maxFilesPerCase"]} files. Remove some before adding more.`);

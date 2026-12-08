@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
-import { Activity, Banknote, Clock, FilePen, FileWarning, HandCoins, Plus, UserRound } from "lucide-react";
+import { Activity, Banknote, Clock, FilePen, FileWarning, Hourglass, HandCoins, Plus, UserRound } from "lucide-react";
 import { getViewContext } from "@/lib/auth/context";
 import { can } from "@/lib/auth/permissions";
 import { getDashboard } from "@/lib/db/queries/analytics";
@@ -35,8 +35,9 @@ export default async function DashboardPage() {
 
   const tiles: { label: string; value: string; note: string; href?: string; icon: LucideIcon; tone: keyof typeof TONES }[] = [
     ...(s.donations ? [{ label: "Donations received", value: formatINR(s.donations.cur), note: `${formatINRCompact(s.donations.prev)} last year`, href: "/donations", icon: HandCoins, tone: "approved" as const }] : []),
+    { label: "Pending decision", value: d.attention.pending.toLocaleString("en-IN"), note: "to approve or reject", href: "/applications?status=COMMITTEE_REVIEW", icon: Hourglass, tone: "pending" },
     { label: "Approved, not paid", value: d.attention.toPay.toLocaleString("en-IN"), note: d.owedPaise != null ? `${formatINR(d.owedPaise)} to pay` : "cases waiting", href: "/applications?status=APPROVED,PARTIALLY_APPROVED,PAYMENT_PENDING", icon: Banknote, tone: "info" },
-    { label: "Unfinished drafts", value: d.attention.drafts.toLocaleString("en-IN"), note: "entries not saved as cases", href: "/applications?status=DRAFT", icon: FilePen, tone: "pending" },
+    { label: "Unfinished drafts", value: d.attention.drafts.toLocaleString("en-IN"), note: "entries not saved as cases", href: "/applications?status=DRAFT", icon: FilePen, tone: "redacted" },
     { label: "Missing documents", value: d.attention.missingDocs.toLocaleString("en-IN"), note: "cases without all papers", href: "/applications?pendingDocs=1", icon: FileWarning, tone: "rejected" },
     ...(can(ctx, "payments.read") ? [{ label: "Cheques not cleared", value: d.attention.unclearedCheques.toLocaleString("en-IN"), note: "after 30 days", href: "/payments?uncleared30=1", icon: Clock, tone: "redacted" as const }] : []),
   ];

@@ -55,7 +55,7 @@ function EditPerson({ p, areas, done }: { p: PersonFull; areas: { id: string; na
     resolver: zodResolver(personSchema),
     defaultValues: {
       personId: p.id, fullName: p.fullName, fatherName: p.fatherName ?? "", husbandName: p.husbandName ?? "", gender: p.gender ?? undefined,
-      ageYears: p.age ?? "", maritalStatus: p.maritalStatus, religion: p.religion ?? "", mobile: p.mobile ?? "", altMobile: p.altMobile ?? "",
+      ageYears: p.age ?? "", maritalStatus: p.maritalStatus, religion: p.religion ?? "", occupation: p.occupation ?? "", mobile: p.mobile ?? "", altMobile: p.altMobile ?? "",
       addressLine: p.addressLine ?? "", areaId: p.areaId ?? "", city: p.city ?? "", pincode: p.pincode ?? "", idType: p.idType, idNumber: "",
     },
   });
@@ -73,6 +73,7 @@ function EditPerson({ p, areas, done }: { p: PersonFull; areas: { id: string; na
         <FormField id="p-status" label="Marital status"><Select id="p-status" {...register("maritalStatus")} options={options(MARITAL)} /></FormField>
         <FormField id="p-age" label="Age" error={errors.ageYears?.message}><TextInput id="p-age" inputMode="numeric" {...register("ageYears")} /></FormField>
         <FormField id="p-gender" label="Gender"><Select id="p-gender" {...register("gender", { setValueAs: (v) => v || null })} options={options(GENDER)} placeholder="Choose" /></FormField>
+        <FormField id="p-occupation" label="Occupation"><TextInput id="p-occupation" autoComplete="off" {...register("occupation")} /></FormField>
         <FormField id="p-religion" label="Religion"><Select id="p-religion" {...register("religion")} options={religionOptions(p.religion)} placeholder="Choose" /></FormField>
         <FormField id="p-idtype" label="ID type"><Select id="p-idtype" {...register("idType")} options={options(ID_TYPE)} /></FormField>
         <FormField id="p-idno" label="ID number" hint="Leave blank to keep the stored number"><TextInput id="p-idno" {...register("idNumber")} /></FormField>

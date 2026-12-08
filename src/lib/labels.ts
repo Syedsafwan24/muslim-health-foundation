@@ -48,7 +48,7 @@ export const PAYEE_TYPE: Record<string, string> = {
 
 export const ATTACHMENT_TYPE: Record<AttachmentType, string> = {
   GOVT_ID: "Govt ID (Aadhaar or ration card)", HOSPITAL_BILL: "Hospital bill", HOSPITAL_LETTER: "Hospital letter",
-  MHF_APPLICATION_FORM: "MHF form", AUTHORISATION_FORM: "Authorisation form",
+  MHF_APPLICATION_FORM: "Signed copy", AUTHORISATION_FORM: "Authorisation form",
   DISCHARGE_SUMMARY: "Discharge summary", PRESCRIPTION: "Prescription", LAB_REPORT: "Lab report",
   CHEQUE_COPY: "Cheque copy", RECEIPT: "Receipt", DONATION_PROOF: "Donation proof",
   EXPENSE_BILL: "Expense bill", PHOTO: "Photo", OTHER: "Other",
@@ -109,6 +109,9 @@ export const options = <K extends string>(m: Record<K, string>) =>
  * The documents collected for a case. None is required to save it: a case can be recorded first
  * and its documents uploaded later. Missing ones are shown as a reminder on the case.
  */
+/** The signed application or receipt, uploaded as a photo or PDF once the payment is made. Allowed after the file closes. */
+export const SIGNED_COPY = { type: "MHF_APPLICATION_FORM", label: "Signed copy", hint: "Photo or PDF of the signed application or receipt, after payment" } as const satisfies { type: AttachmentType; label: string; hint: string };
+
 export const CASE_DOCUMENTS = [
   { type: "GOVT_ID", label: "Aadhaar card or ration card", hint: "Photo of the Aadhaar card or ration card" },
   { type: "HOSPITAL_LETTER", label: "Hospital letter", hint: "Letter or estimate from the hospital" },

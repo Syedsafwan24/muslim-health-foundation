@@ -57,7 +57,7 @@ export const CHECKLIST: Record<string, { label: string; types: string[] }> = {
   GOVT_ID: { label: "Govt ID (Aadhaar or ration card)", types: ["GOVT_ID"] },
   HOSPITAL_BILL: { label: "Hospital bill or receipt", types: ["HOSPITAL_BILL", "RECEIPT"] },
   HOSPITAL_LETTER: { label: "Hospital letter", types: ["HOSPITAL_LETTER"] },
-  MHF_APPLICATION_FORM: { label: "MHF form (signed)", types: ["MHF_APPLICATION_FORM"] },
+  MHF_APPLICATION_FORM: { label: "Signed copy", types: ["MHF_APPLICATION_FORM"] },
   AUTHORISATION_FORM: { label: "Authorisation form", types: ["AUTHORISATION_FORM"] },
 };
 
@@ -280,6 +280,7 @@ export async function getApplication(ctx: ViewContext, id: string) {
     eligibility: {
       zakatCategory: a.zakatCategory,
       monthlyIncomePaise: a.monthlyIncomePaise,
+      familyIncomePaise: a.familyIncomePaise,
       dependentsSupported: a.dependentsSupported,
       ownsHouse: a.ownsHouse,
       ownsAgriLand: a.ownsAgriLand,
@@ -374,13 +375,14 @@ export async function getApplicationForEdit(ctx: ViewContext, id: string) {
 export async function attentionCounts() {
   const thirtyDaysAgo = new Date(Date.now() - 30 * 864e5);
   const required = CASE_DOCUMENT_TYPES;
-  const [drafts, toPay, unclearedCheques, missingDocs] = await Promise.all([
+  const [drafts, pending, toPay, unclearedCheques, missingDocs] = await Promise.all([
     prisma.application.count({ where: { status: "DRAFT" } }),
+    prisma.application.count({ where: { status: "COMMITTEE_REVIEW" } }),
     prisma.application.count({ where: { status: { in: ["APPROVED", "PARTIALLY_APPROVED", "PAYMENT_PENDING"] } } }),
     prisma.payment.count({ where: { status: "ISSUED", clearedAt: null, paymentDate: { lt: thirtyDaysAgo }, deletedAt: null } }),
     prisma.application.count({ where: { AND: [{ status: { in: ["APPROVED", "PARTIALLY_APPROVED", "PAYMENT_PENDING", "PAID"] } }, missingDocsWhere(required)] } }),
   ]);
-  return { drafts, toPay, unclearedCheques, missingDocs };
+  return { drafts, pending, toPay, unclearedCheques, missingDocs };
 }
 
 /**

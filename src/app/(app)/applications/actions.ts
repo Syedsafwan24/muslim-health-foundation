@@ -21,7 +21,7 @@ import { priorAid } from "@/lib/db/queries/applications";
 import { findDuplicates, getPersonForEdit } from "@/lib/db/queries/people";
 import { EDITABLE, isLocked, REJECTABLE, STATUS_LABEL } from "@/lib/applications/transitions";
 import {
-  applicationSchema, id, missingRequired, personSchema, recordCaseSchema, REQUIRED, revealSchema,
+  applicationSchema, approveSchema, id, missingRequired, personSchema, recordCaseSchema, REQUIRED, revealSchema,
 } from "@/lib/validators";
 
 const dateOrNull = (s: string | null) => (s ? fromDateInput(s) : null);
@@ -76,6 +76,7 @@ export const saveApplication = action("applications.write", applicationSchema, a
     priority: c.priority,
     zakatCategory: e.zakatCategory,
     monthlyIncomePaise: e.monthlyIncomePaise,
+    familyIncomePaise: e.familyIncomePaise,
     dependentsSupported: e.dependentsSupported,
     ownsHouse: e.ownsHouse,
     ownsAgriLand: e.ownsAgriLand,
@@ -140,10 +141,13 @@ export const saveApplication = action("applications.write", applicationSchema, a
 });
 
 /**
- * DRAFT → APPROVED. The trust has already approved the case, so completing the entry records it:
- * checks the required fields and documents, assigns the case number, stamps who recorded it.
+ * Finish a draft: checks the required fields, assigns the case number and records the decision.
+ * Anyone who enters cases may record it as pending; approving (with the amount) or rejecting
+ * (with remarks) is for the general secretary and super admin.
  */
-export const submitApplication = action("applications.write", recordCaseSchema, async ({ id, payment }, { ctx, tx, audit }) => {
+export const submitApplication = action("applications.write", recordCaseSchema, async ({ id, payment, decision, remarks }, { ctx, tx, audit }) => {
+  if (decision !== "PENDING") assertPermission(ctx, "applications.decide");
+  if (payment && decision !== "APPROVED") throw new UserError("A payment can only be recorded with an approved case.");
   // Recording the cheque is a payment: only roles that may pay (not operators) can fill Block D.
   if (payment) assertPermission(ctx, "payments.write");
   // Lock the draft so a double click cannot record it twice (and burn a second case number).
@@ -155,15 +159,31 @@ export const submitApplication = action("applications.write", recordCaseSchema, 
     ...missingRequired(a.applicant, REQUIRED.applicant).map((k) => `applicant's ${REQUIRED.applicant[k as keyof typeof REQUIRED.applicant]}`),
     ...(a.patientIsApplicant ? [] : missingRequired(a.patient, REQUIRED.patient).map((k) => `patient's ${REQUIRED.patient[k as keyof typeof REQUIRED.patient]}`)),
     ...missingRequired(a, REQUIRED.case).map((k) => REQUIRED.case[k as keyof typeof REQUIRED.case]),
-    ...(a.approvedAmountPaise ? [] : ["approved amount (INR)"]),
+    ...(decision !== "APPROVED" || a.approvedAmountPaise ? [] : ["approved amount (INR)"]),
   ];
   if (gaps.length) throw new UserError(`Fill in the ${gaps.join(", ")} before saving the case.`);
 
   const fy = await fiscalYearFor(tx, a.applicationDate);
   const { caseNo, serial } = await nextCaseNo(tx, fy);
-  await tx.application.update({ where: { id }, data: { caseNo, serial, fiscalYear: fy, decidedById: ctx.userId, decidedAt: new Date() } });
-  await moveStatus(tx, id, "APPROVED", ctx.userId);
-  await audit({ action: "APPROVE", entity: "Application", entityId: id, summary: `Recorded approved case ${caseNo}`, after: { status: "APPROVED", caseNo, approvedAmountPaise: a.approvedAmountPaise } });
+  const decided = decision !== "PENDING";
+  await tx.application.update({
+    where: { id },
+    data: {
+      caseNo, serial, fiscalYear: fy,
+      ...(decided ? { decidedById: ctx.userId, decidedAt: new Date() } : { approvedAmountPaise: null }),
+      ...(decision === "REJECTED" ? { rejectionReason: remarks } : {}),
+    },
+  });
+  if (decision === "APPROVED") {
+    await moveStatus(tx, id, "APPROVED", ctx.userId);
+    await audit({ action: "APPROVE", entity: "Application", entityId: id, summary: `Recorded approved case ${caseNo}`, after: { status: "APPROVED", caseNo, approvedAmountPaise: a.approvedAmountPaise } });
+  } else if (decision === "PENDING") {
+    await moveStatus(tx, id, "COMMITTEE_REVIEW", ctx.userId, "Waiting for a decision");
+    await audit({ action: "CREATE", entity: "Application", entityId: id, summary: `Recorded case ${caseNo}, pending a decision`, after: { status: "COMMITTEE_REVIEW", caseNo } });
+  } else {
+    await moveStatus(tx, id, "REJECTED", ctx.userId, remarks);
+    await audit({ action: "REJECT", entity: "Application", entityId: id, summary: `Recorded case ${caseNo} as rejected`, reason: remarks ?? undefined, after: { status: "REJECTED", caseNo } });
+  }
   // Block D filled in: the cheque for the approved amount is recorded with the case.
   if (payment) {
     await createPayment(tx, ctx.userId, id, { ...payment, amountPaise: a.approvedAmountPaise! }, audit);
@@ -192,6 +212,23 @@ export const rejectApplication = action(
   },
 );
 
+/** Approve a pending case with the amount MHF will pay. */
+export const approveApplication = action("applications.decide", approveSchema, async ({ id, approvedAmountPaise }, { ctx, tx, audit }) => {
+  await lockApplication(tx, id);
+  const a = await tx.application.findFirst({ where: { id } });
+  if (!a) throw new UserError("That case no longer exists.");
+  if (a.status !== "COMMITTEE_REVIEW") throw new UserError(`Case ${a.caseNo} is ${STATUS_LABEL[a.status].toLowerCase()}, not pending a decision.`);
+  if (a.approxExpensePaise != null && approvedAmountPaise > a.approxExpensePaise) {
+    throw new UserError(`The approved amount cannot be more than the approx hospital expenses (${formatINR(a.approxExpensePaise)}).`);
+  }
+  await tx.application.update({ where: { id }, data: { approvedAmountPaise, decidedById: ctx.userId, decidedAt: new Date() } });
+  await moveStatus(tx, id, "APPROVED", ctx.userId);
+  await audit({ action: "APPROVE", entity: "Application", entityId: id, summary: `Approved case ${a.caseNo}`, before: { status: a.status }, after: { status: "APPROVED", approvedAmountPaise } });
+  revalidatePath(`/applications/${id}`);
+  revalidatePath("/applications");
+  return { caseNo: a.caseNo };
+});
+
 /** Super admin: open a closed (paid) or rejected case again so it can be corrected. */
 export const reopenApplication = action(
   "applications.reopen",
@@ -202,7 +239,8 @@ export const reopenApplication = action(
     if (!a) throw new UserError("That case no longer exists.");
     if (!a.lockedAt && a.status !== "REJECTED") throw new UserError(`Case ${a.caseNo} is not closed.`);
     await tx.application.update({ where: { id }, data: { lockedAt: null } });
-    if (a.status === "REJECTED") await moveStatus(tx, id, "APPROVED", ctx.userId, `Reopened: ${reason}`);
+    // A case rejected before any approval goes back to pending; one rejected after approval, to approved.
+    if (a.status === "REJECTED") await moveStatus(tx, id, a.approvedAmountPaise ? "APPROVED" : "COMMITTEE_REVIEW", ctx.userId, `Reopened: ${reason}`);
     await audit({ action: "UPDATE", entity: "Application", entityId: id, summary: `Reopened case ${a.caseNo}`, reason, before: { status: a.status, lockedAt: a.lockedAt }, after: { lockedAt: null } });
     revalidatePath(`/applications/${id}`);
     return { caseNo: a.caseNo };
@@ -263,7 +301,7 @@ export async function loadPerson(personId: string) {
   return {
     person: {
       personId: p.id, fullName: p.fullName, fatherName: p.fatherName ?? "", husbandName: p.husbandName ?? "", gender: p.gender ?? undefined,
-      ageYears: p.age ?? "", maritalStatus: p.maritalStatus, religion: p.religion ?? "", mobile: p.mobile ?? "", altMobile: p.altMobile ?? "",
+      ageYears: p.age ?? "", maritalStatus: p.maritalStatus, religion: p.religion ?? "", occupation: p.occupation ?? "", mobile: p.mobile ?? "", altMobile: p.altMobile ?? "",
       addressLine: p.addressLine ?? "", areaId: p.areaId ?? "", city: p.city ?? "", pincode: p.pincode ?? "", idType: p.idType, idNumber: "",
     },
     personCode: p.personCode,

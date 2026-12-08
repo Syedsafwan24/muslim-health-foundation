@@ -20,7 +20,7 @@ import { DeleteButton } from "@/components/app/delete-button";
 import { Button } from "@/components/ui/button";
 import { readParams, type SearchParams } from "@/lib/params";
 import {
-  PaymentForm, PaymentRowActions, RevealBanner, RevealButton, DraftActions, DocumentSlots, CaseDecisionButton, CloseFileButton,
+  PaymentForm, PaymentRowActions, RevealBanner, RevealButton, DraftActions, DocumentSlots, CaseDecisionButton, CloseFileButton, ApproveButton,
 } from "./case-client";
 
 export const metadata: Metadata = { title: "Case" };
@@ -46,6 +46,7 @@ export default async function CasePage({ params, searchParams }: { params: Promi
   const locked = isLocked(a);
   const canReject = can(ctx, "applications.decide") && REJECTABLE.includes(a.status) && !locked && a.paidPaise === 0n;
   const canReopen = can(ctx, "applications.reopen") && (!!a.lockedAt || a.status === "REJECTED");
+  const canApprove = can(ctx, "applications.decide") && a.status === "COMMITTEE_REVIEW" && !a.masked;
   const canCloseFile = can(ctx, "applications.reopen") && !locked && a.status !== "DRAFT" && a.payments.length > 0;
   const whatsapp = a.status === "DRAFT" || a.masked ? null : whatsappLink(a);
 
@@ -73,6 +74,7 @@ export default async function CasePage({ params, searchParams }: { params: Promi
                 <a href={whatsapp} target="_blank" rel="noopener noreferrer"><MessageCircle aria-hidden /> WhatsApp</a>
               </Button>
             )}
+            {canApprove && <ApproveButton id={a.id} caseNo={a.caseNo} maxPaise={a.approxExpensePaise} />}
             {canReject && <CaseDecisionButton id={a.id} caseNo={a.caseNo} kind="reject" />}
             {canReopen && <CaseDecisionButton id={a.id} caseNo={a.caseNo} kind="reopen" />}
             {canCloseFile && <CloseFileButton id={a.id} caseNo={a.caseNo} />}
@@ -86,6 +88,12 @@ export default async function CasePage({ params, searchParams }: { params: Promi
         }
       />
 
+      {a.status === "COMMITTEE_REVIEW" && (
+        <div role="note" className="mb-4 rounded-sheet border border-pending bg-pending-bg px-4 py-3 text-ui text-navy-900">
+          <p className="font-medium">This application is pending a decision.</p>
+          <p className="mt-1">{can(ctx, "applications.decide") ? "Approve it with the amount MHF will pay, or reject it with remarks." : "The general secretary or super admin approves it with the amount, or rejects it."} Payments can be recorded once it is approved.</p>
+        </div>
+      )}
       {a.status === "REJECTED" && (
         <div role="note" className="mb-4 rounded-sheet border border-rejected bg-rejected-bg px-4 py-3 text-ui text-navy-900">
           <p className="font-medium text-rejected">This application was rejected.</p>
@@ -94,7 +102,7 @@ export default async function CasePage({ params, searchParams }: { params: Promi
       )}
       {a.lockedAt && a.status !== "REJECTED" && (
         <div role="note" className="mb-4 flex items-center gap-2 rounded-sheet border border-rule bg-sheet px-4 py-3 text-ui text-navy-900">
-          <Lock aria-hidden className="size-4 shrink-0" /> Payment made, file closed on {fmtDate(a.lockedAt)}. The application and its documents can no longer be changed{can(ctx, "applications.reopen") ? "." : ". Only the super admin can reopen it."}
+          <Lock aria-hidden className="size-4 shrink-0" /> Payment made, file closed on {fmtDate(a.lockedAt)}. The application and its documents can no longer be changed, except adding the signed copy{can(ctx, "applications.reopen") ? "." : ". Only the super admin can reopen it."}
         </div>
       )}
       {a.grantExpiresAt && <RevealBanner applicationId={a.id} expiresAt={a.grantExpiresAt.toISOString()} />}
@@ -134,7 +142,7 @@ export default async function CasePage({ params, searchParams }: { params: Promi
 
       <div className="mt-6">
         {tab === "application" && <ApplicationTab a={a} />}
-        {tab === "documents" && <DocumentsTab a={a} canUpload={can(ctx, "attachments.write") && !a.masked && !locked} canVerify={can(ctx, "attachments.write") && !a.masked} />}
+        {tab === "documents" && <DocumentsTab a={a} canUpload={can(ctx, "attachments.write") && !a.masked && !locked} canUploadSigned={can(ctx, "attachments.write") && !a.masked && a.status !== "REJECTED"} canVerify={can(ctx, "attachments.write") && !a.masked} />}
         {tab === "payments" && <PaymentsTab a={a} canPay={canPay} canManage={can(ctx, "payments.write")} />}
         {tab === "history" && <HistoryTab id={a.id} masked={a.masked} />}
       </div>
@@ -154,6 +162,7 @@ function whatsappLink(a: A): string | null {
   const hospital = a.hospital ? ` to ${a.hospital.name}` : "";
   const body =
     a.status === "REJECTED" ? `your application ${a.caseNo} could not be approved. Please contact the office for details.`
+    : a.status === "COMMITTEE_REVIEW" ? `your application ${a.caseNo} has been received and is waiting for a decision. We will inform you.`
     : a.status === "PAID" || a.status === "CLOSED" ? `${formatINR(a.paidPaise)} has been paid${hospital} for case ${a.caseNo}.`
     : a.paidPaise > 0n ? `${formatINR(a.paidPaise)} of ${formatINR(a.approvedAmountPaise)} has been paid${hospital} for case ${a.caseNo}.`
     : `your application ${a.caseNo} has been approved for ${formatINR(a.approvedAmountPaise)}. The payment will be made${hospital}.`;
@@ -192,6 +201,7 @@ function PersonBlock({ title, p, extra }: { title: string; p: PersonView; extra?
         <Field label="Address" className="sm:col-span-2">{p.addressLine}</Field>
         <Field label="Marital status">{MARITAL[p.maritalStatus]}</Field>
         <Field label="Age · gender">{[p.age != null ? `${p.age} years` : null, p.gender && GENDER[p.gender]].filter(Boolean).join(" · ")}</Field>
+        <Field label="Occupation">{p.occupation}</Field>
         <Field label="Religion">{p.religion}</Field>
         <Field label="Mobile no." mono>{p.mobile}</Field>
         {extra}
@@ -214,6 +224,8 @@ function ApplicationTab({ a }: { a: A }) {
             {!a.masked && <Field label="Attending Dr.">{a.attendingDoctor}</Field>}
             <Field label="Major problem of the patient" className="sm:col-span-2">{a.disease ? `${a.disease.name} (${a.disease.categoryName})` : <span className="whitespace-pre-line">{a.majorProblem}</span>}</Field>
             <Field label="Approx hospital expenses"><MoneyText paise={a.approxExpensePaise} /></Field>
+            <Field label="Monthly income of the patient"><MoneyText paise={a.eligibility.monthlyIncomePaise} /></Field>
+            <Field label="Family income (per month)"><MoneyText paise={a.eligibility.familyIncomePaise} /></Field>
             <Field label="Name of the hospital">{a.hospital ? `${a.hospital.name}${a.hospital.city ? `, ${a.hospital.city}` : ""}` : null}</Field>
           </dl>
         </SheetPanel>
@@ -288,11 +300,12 @@ function ChecklistView({ present }: { present: string[] }) {
   );
 }
 
-async function DocumentsTab({ a, canUpload, canVerify }: { a: A; canUpload: boolean; canVerify: boolean }) {
+async function DocumentsTab({ a, canUpload, canUploadSigned, canVerify }: { a: A; canUpload: boolean; canUploadSigned: boolean; canVerify: boolean }) {
   const maxMb = await getSetting("documents.maxFileMb");
   return (
     <SheetPanel title="Documents" rule={a.missingDocuments.length ? "pending" : "approved"}>
-      <DocumentSlots applicationId={a.id} files={a.attachments} maxMb={maxMb} canUpload={canUpload} canVerify={canVerify} canDelete={canUpload && !["PAID", "CLOSED"].includes(a.status)} />
+      <DocumentSlots applicationId={a.id} files={a.attachments} maxMb={maxMb} canUpload={canUpload} canVerify={canVerify} canDelete={canUpload && !["PAID", "CLOSED"].includes(a.status)}
+        signed={a.payments.length > 0 ? { canUpload: canUploadSigned } : undefined} />
       {a.masked && <p className="mt-3 text-label text-redacted">Documents are locked while identities are hidden.</p>}
     </SheetPanel>
   );

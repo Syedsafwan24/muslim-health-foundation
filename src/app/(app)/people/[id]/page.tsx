@@ -91,6 +91,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
               <Field label="Age · gender">{[p.age != null ? `${p.age} years` : null, p.gender && GENDER[p.gender]].filter(Boolean).join(" · ")}</Field>
               <Field label="Address">{[p.addressLine, p.areaName, p.city, p.pincode].filter(Boolean).join(", ")}</Field>
               <Field label="Mobile no." mono>{[p.mobile, p.altMobile].filter(Boolean).join(" · ")}</Field>
+              <Field label="Occupation">{p.occupation}</Field>
               <Field label="Religion">{p.religion}</Field>
               <Field label="ID">{p.idType !== "NONE" ? `${ID_TYPE[p.idType]} ending ${p.idNumberLast4 ?? "—"}` : null}</Field>
               {p.notes && <Field label="Notes">{p.notes}</Field>}

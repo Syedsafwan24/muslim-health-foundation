@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { AlertTriangle, Check, Search, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { FormField, MoneyInput, Select, TextInput } from "@/components/app/inputs";
+import { FormField, MoneyInput, Select, TextArea, TextInput } from "@/components/app/inputs";
 import { applicationSchema, emptyPerson, missingRequired, paymentEntrySchema, REQUIRED, type ApplicationInput, type PaymentEntryInput, type PersonInput } from "@/lib/validators";
 import { formatINR } from "@/lib/money";
 import { toDateInput } from "@/lib/fy";
@@ -36,13 +36,13 @@ type Masters = {
 type Known = { personCode: string; cases: number; totalPaise: bigint; watchFlag: boolean } | null;
 type DocState = { files: SlotFile[]; missing: string[] };
 
-const STEPS = ["Applicant", "Patient", "Case", "Documents", "Payment"] as const;
+const STEPS = ["Applicant", "Patient", "Case", "Documents", "Decision"] as const;
 const DOCS = 3;
 const PAY = 4;
 const AUTOSAVE_MS = 3_000; // after the last keystroke
 
 export function ApplicationForm({
-  masters: initialMasters, initial, initialId, initialCaseNo, initialKnown, docs, maxMb, isDraft, canPay, initialStep = 0,
+  masters: initialMasters, initial, initialId, initialCaseNo, initialKnown, docs, maxMb, isDraft, canPay, canDecide = false, pending = false, initialStep = 0,
 }: {
   masters: Masters;
   initial: ApplicationInput;
@@ -54,6 +54,10 @@ export function ApplicationForm({
   isDraft: boolean;
   /** Only roles that may record payments see the cheque block (Block D). */
   canPay: boolean;
+  /** General secretary and super admin: may record a case as approved or rejected, not only pending. */
+  canDecide?: boolean;
+  /** The case is recorded and waiting for a decision. */
+  pending?: boolean;
   initialStep?: number;
 }) {
   const router = useRouter();
@@ -154,7 +158,7 @@ export function ApplicationForm({
   const stepFields: Record<number, FieldPath<ApplicationInput>[]> = {
     0: ["applicationDate", "applicant"],
     1: ["patientIsApplicant", "patient", "relation", "dependentCount"],
-    2: ["case"],
+    2: ["case", "eligibility"],
     3: [],
     4: ["case.approvedAmountPaise"],
   };
@@ -289,14 +293,16 @@ export function ApplicationForm({
               onAddBank={addNew.ask("bank")}
               isDraft={isDraft}
               canPay={canPay}
+              canDecide={canDecide}
+              pending={pending}
               recordRef={recordRef}
-              onRecord={async (payment) => {
+              onRecord={async ({ decision, remarks, payment }) => {
                 // Save any last edits (the approved amount lives on the case), then record it.
                 const saved = await save(true);
                 if (!saved) return toast.error("Some fields need attention before the case can be saved.");
-                const r = await submitApplication({ id: saved, payment });
+                const r = await submitApplication({ id: saved, decision, remarks, payment });
                 if (!r.ok) return toast.error(r.error);
-                toast.success(`Case ${r.data.caseNo} saved${payment ? " with its payment" : ""}`);
+                toast.success(decision === "PENDING" ? `Case ${r.data.caseNo} saved, pending a decision` : decision === "REJECTED" ? `Case ${r.data.caseNo} saved as rejected` : `Case ${r.data.caseNo} saved${payment ? " with its payment" : ""}`);
                 router.push(`/applications/${saved}`);
               }}
             />
@@ -310,7 +316,7 @@ export function ApplicationForm({
               <Button type="button" variant="outline" disabled={saving} onClick={() => startSave(async () => { await save(false); })}>{isDraft ? "Save draft" : "Save changes"}</Button>
             )}
             {step < PAY && (step !== DOCS || id) && (
-              step === DOCS ? <Button type="button" onClick={() => setStep(PAY)}>Next: Payment</Button> : <Button type="submit" disabled={saving}>Next: {STEPS[step + 1]}</Button>
+              step === DOCS ? <Button type="button" onClick={() => setStep(PAY)}>Next: Decision</Button> : <Button type="submit" disabled={saving}>Next: {STEPS[step + 1]}</Button>
             )}
             {step === PAY && !isDraft && id && <Button type="button" variant="outline" onClick={() => router.push(`/applications/${id}`)}>Open case</Button>}
             {step === PAY && isDraft && id && (
@@ -403,6 +409,9 @@ function PersonBlock({ form, block, known, onPick, onClear }: {
             <Select id={id("gender")} {...register(f("gender"), { setValueAs: (v) => v || null })} options={options(GENDER)} placeholder="Choose" invalid={!!e.gender} />
           </FormField>
         </div>
+        <FormField id={id("occupation")} label="Occupation" error={e.occupation?.message}>
+          <TextInput id={id("occupation")} autoComplete="off" {...register(f("occupation"))} />
+        </FormField>
         <FormField id={id("religion")} label="Religion">
           <Select id={id("religion")} {...register(f("religion"))} options={religionOptions(form.getValues(f("religion")) as string | null)} placeholder="Choose" />
         </FormField>
@@ -481,6 +490,12 @@ function CaseBlock({ form, masters, nameWarning, ask }: { form: UseFormReturn<Ap
         <FormField id="hospitalId" label="Name of the hospital" error={e.hospitalId?.message} required>
           <Select id="hospitalId" {...register("case.hospitalId")} options={masters.hospitals.map((h) => ({ value: h.id, label: h.label }))} placeholder="Choose the hospital" invalid={!!e.hospitalId} onCreate={ask("hospital")} createLabel={(t) => (t ? `Add new hospital “${t}”` : "Add new hospital")} />
         </FormField>
+        <FormField id="monthlyIncomePaise" label="Monthly income of the patient" hint="Leave empty if the patient earns nothing">
+          <Controller control={control} name="eligibility.monthlyIncomePaise" render={({ field }) => <MoneyInput id="monthlyIncomePaise" value={field.value as bigint | null} onChange={field.onChange} />} />
+        </FormField>
+        <FormField id="familyIncomePaise" label="Family income (per month)" hint="Everyone in the household together">
+          <Controller control={control} name="eligibility.familyIncomePaise" render={({ field }) => <MoneyInput id="familyIncomePaise" value={field.value as bigint | null} onChange={field.onChange} />} />
+        </FormField>
       </div>
     </div>
   );
@@ -498,17 +513,30 @@ function DocumentsStep({ id, docs, maxMb }: { id: string; docs?: DocState; maxMb
   );
 }
 
-/** Block D: Cheque · INR · Bank · Payment date · Mode of transfer · Towards · Name of the hospital · Remark */
-function PaymentStep({ form, masters, isDraft, recordRef, onRecord, onAddHospital, onAddBank, canPay }: {
+type Decision = "APPROVED" | "PENDING" | "REJECTED";
+const DECISION_CHOICES: { value: Decision; label: string; hint: string }[] = [
+  { value: "APPROVED", label: "Approved", hint: "With the amount MHF will pay" },
+  { value: "PENDING", label: "Pending", hint: "Waiting for a decision" },
+  { value: "REJECTED", label: "Rejected", hint: "With the reason" },
+];
+
+/** The decision, then Block D: Cheque · INR · Bank · Payment date · Mode of transfer · Towards · Name of the hospital · Remark */
+function PaymentStep({ form, masters, isDraft, recordRef, onRecord, onAddHospital, onAddBank, canPay, canDecide, pending }: {
   form: UseFormReturn<ApplicationInput>;
   masters: Masters;
   onAddHospital: (name: string) => Promise<{ value: string; label: string } | null>;
   onAddBank: (name: string) => Promise<{ value: string; label: string } | null>;
   isDraft: boolean;
   canPay: boolean;
+  canDecide: boolean;
+  pending: boolean;
   recordRef: React.RefObject<(() => Promise<void>) | null>;
-  onRecord: (payment: PaymentEntryInput | null) => Promise<unknown>;
+  onRecord: (r: { decision: Decision; remarks: string; payment: PaymentEntryInput | null }) => Promise<unknown>;
 }) {
+  // Operators record a case as pending; the general secretary or super admin decides.
+  const [decision, setDecision] = useState<Decision>(canDecide ? "APPROVED" : "PENDING");
+  const [remarks, setRemarks] = useState("");
+  const [remarksError, setRemarksError] = useState<string | null>(null);
   const caseHospital = form.getValues("case.hospitalId") ?? "";
   const pay = useForm<PaymentEntryInput>({
     resolver: zodResolver(paymentEntrySchema),
@@ -526,6 +554,11 @@ function PaymentStep({ form, masters, isDraft, recordRef, onRecord, onAddHospita
   const amountError = (form.formState.errors.case as { approvedAmountPaise?: { message?: string } } | undefined)?.approvedAmountPaise?.message;
 
   const record = async () => {
+    if (decision === "PENDING") return void (await onRecord({ decision, remarks: "", payment: null }));
+    if (decision === "REJECTED") {
+      if (!remarks.trim()) return setRemarksError("Write why the application is rejected");
+      return void (await onRecord({ decision, remarks, payment: null }));
+    }
     const amount = form.getValues("case.approvedAmountPaise");
     if (!amount) {
       form.setError("case.approvedAmountPaise", { message: "Enter the approved amount (INR)" });
@@ -535,18 +568,45 @@ function PaymentStep({ form, masters, isDraft, recordRef, onRecord, onAddHospita
       form.setError("case.approvedAmountPaise", { message: `Cannot be more than the approx hospital expenses (${formatINR(approx)})` });
       return;
     }
-    if (later) return void (await onRecord(null));
+    if (later) return void (await onRecord({ decision, remarks: "", payment: null }));
     if (masters.funds.length > 1 && !pay.getValues("fundId")) {
       pay.setError("fundId", { message: "Choose the fund this payment is drawn from" });
       return;
     }
-    await pay.handleSubmit(async (v) => { await onRecord(v); })();
+    await pay.handleSubmit(async (v) => { await onRecord({ decision, remarks: "", payment: v }); })();
   };
   useEffect(() => { recordRef.current = record; });
 
   return (
     <div className="space-y-6">
-      <h2 className="text-h2">Payment</h2>
+      <h2 className="text-h2">Decision</h2>
+      {isDraft && canDecide && (
+        <fieldset>
+          <legend className="text-label">What has MHF decided?</legend>
+          <div className="mt-2 grid gap-2 sm:grid-cols-3">
+            {DECISION_CHOICES.map((c) => (
+              <label key={c.value} className={cn("flex min-h-14 cursor-pointer items-start gap-3 rounded-control border px-4 py-3", decision === c.value ? "border-navy-700 bg-navy-50" : "border-rule bg-sheet hover:border-navy-200")}>
+                <input type="radio" name="decision" value={c.value} checked={decision === c.value} onChange={() => { setDecision(c.value); setRemarksError(null); }} className="mt-1 size-4" />
+                <span><span className="block text-ui font-semibold">{c.label}</span><span className="block text-label text-slate-body">{c.hint}</span></span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
+      {isDraft && decision === "PENDING" && (
+        <p className="rounded-control border border-rule bg-paper px-4 py-3 text-ui">
+          The case is saved with its case number as <strong>Pending</strong>. The general secretary or super admin then approves it with the amount, or rejects it, from the case page.
+        </p>
+      )}
+      {isDraft && decision === "REJECTED" && (
+        <FormField id="reject-remarks" label="Remarks" error={remarksError ?? undefined} required>
+          <TextArea id="reject-remarks" value={remarks} onChange={(ev) => { setRemarks(ev.target.value); setRemarksError(null); }} invalid={!!remarksError} placeholder="For example: treatment is covered by a government scheme" />
+        </FormField>
+      )}
+      {!isDraft && pending && (
+        <p className="rounded-control border border-rule bg-paper px-4 py-3 text-ui">This case is pending a decision. Approve it with the amount, or reject it, from the case page.</p>
+      )}
+      {(isDraft ? decision === "APPROVED" : !pending) && (<>
       <div className="grid gap-4 lg:grid-cols-3">
         <FormField id="approvedAmountPaise" label="INR" hint={approx != null ? `The amount MHF has approved for this case. Approx hospital expenses: ${formatINR(approx)}.` : "The amount MHF has approved for this case."} error={amountError} required>
           <Controller control={form.control} name="case.approvedAmountPaise" render={({ field }) => <MoneyInput
@@ -604,6 +664,7 @@ function PaymentStep({ form, masters, isDraft, recordRef, onRecord, onAddHospita
           )}
         </>
       )}
+      </>)}
     </div>
   );
 }

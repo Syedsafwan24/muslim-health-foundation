@@ -37,6 +37,7 @@ export default async function NewApplicationPage() {
         maxMb={maxMb}
         isDraft
         canPay={can(ctx, "payments.write")}
+        canDecide={can(ctx, "applications.decide")}
         initial={{
           applicationDate: toDateInput(new Date()),
           applicant: emptyPerson(),
@@ -45,7 +46,7 @@ export default async function NewApplicationPage() {
           relation: "SELF",
           dependentCount: "",
           case: { hospitalId: "", diseaseId: "", majorProblem: "", attendingDoctor: "", introducedByName: "", introducedByPhone: "", admissionDate: "", dischargeDate: "", approxExpensePaise: null, requestedAmountPaise: null, approvedAmountPaise: null, priority: "ROUTINE" },
-          eligibility: { zakatCategory: null, monthlyIncomePaise: null, dependentsSupported: "", ownsHouse: null, ownsAgriLand: null, savingsOrGoldNote: "", existingDebtPaise: null, eligibilityNote: "", authorisationReceived: false },
+          eligibility: { zakatCategory: null, monthlyIncomePaise: null, familyIncomePaise: null, dependentsSupported: "", ownsHouse: null, ownsAgriLand: null, savingsOrGoldNote: "", existingDebtPaise: null, eligibilityNote: "", authorisationReceived: false },
         }}
       />
     </>

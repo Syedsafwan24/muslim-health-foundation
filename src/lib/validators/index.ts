@@ -62,6 +62,7 @@ export const personSchema = z.object({
   ageYears: optInt(0, 120),
   maritalStatus: enumOf(MARITAL).default("UNKNOWN"),
   religion: optText(40),
+  occupation: optText(80),
   mobile,
   altMobile: mobile,
   addressLine: optText(300),
@@ -77,7 +78,7 @@ export type PersonInput = z.input<typeof personSchema>;
 /** Blank person block for the application form. */
 export const emptyPerson = (): PersonInput => ({
   personId: null, fullName: "", fatherName: "", husbandName: "", gender: undefined, ageYears: "", maritalStatus: "UNKNOWN",
-  religion: "", mobile: "", altMobile: "", addressLine: "", areaId: "", city: "Bhatkal", pincode: "", idType: "NONE", idNumber: "",
+  religion: "", occupation: "", mobile: "", altMobile: "", addressLine: "", areaId: "", city: "Bhatkal", pincode: "", idType: "NONE", idNumber: "",
 });
 
 export const watchSchema = z.object({ personId: id, watchFlag: z.boolean(), watchNote: optText(500) });
@@ -113,7 +114,10 @@ export const caseSchema = z.object({
 
 export const eligibilitySchema = z.object({
   zakatCategory: enumOf(ZAKAT_CATEGORY).nullable().optional().transform((v) => v ?? null),
+  /** The patient's own monthly income. */
   monthlyIncomePaise: optPaise,
+  /** The whole household's monthly income. */
+  familyIncomePaise: optPaise,
   dependentsSupported: optInt(0, 40),
   ownsHouse: z.boolean().nullable().optional().transform((v) => v ?? null),
   ownsAgriLand: z.boolean().nullable().optional().transform((v) => v ?? null),
@@ -177,7 +181,18 @@ export const paymentSchema = z
 export type PaymentInput = z.input<typeof paymentSchema>;
 
 /** Record an entered case as approved, with its payment if the cheque is already made out. */
-export const recordCaseSchema = z.object({ id, payment: paymentEntrySchema.nullable() });
+/** The last step: record the case as approved (with its amount), pending a decision, or rejected (with remarks). */
+export const DECISIONS = ["APPROVED", "PENDING", "REJECTED"] as const;
+export const recordCaseSchema = z.object({
+  id,
+  decision: z.enum(DECISIONS).default("APPROVED"),
+  remarks: optText(2000),
+  payment: paymentEntrySchema.nullable(),
+}).superRefine((v, ctx) => {
+  if (v.decision === "REJECTED" && !v.remarks) ctx.addIssue({ code: "custom", path: ["remarks"], message: "Write why the application is rejected" });
+});
+/** Approve a pending case with the amount MHF will pay. */
+export const approveSchema = z.object({ id, approvedAmountPaise: z.bigint().positive("Enter the approved amount") });
 
 export const clearSchema = z.object({ ids: z.array(id).min(1, "Select at least one payment"), clearedOn: dateStr });
 export const reasonSchema = z.object({ id, reason: z.string().trim().min(1, "Say why").max(500) });
