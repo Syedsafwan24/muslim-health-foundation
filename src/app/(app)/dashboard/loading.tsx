@@ -2,15 +2,18 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export default function Loading() {
   return (
-    <div aria-busy="true" aria-label="Loading dashboard">
-      <Skeleton className="mb-6 h-10 w-48" />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-32 rounded-sheet" />)}
+    <div aria-busy="true" aria-label="Loading dashboard" className="space-y-6">
+      <Skeleton className="h-14 w-80 max-w-full" />
+      <div className="flex flex-wrap gap-6">
+        <Skeleton className="h-64 flex-[2_1_520px] rounded-[22px]" />
+        <Skeleton className="h-64 flex-[1_1_300px] rounded-[22px]" />
       </div>
-      <Skeleton className="mt-6 h-40 rounded-sheet" />
-      <div className="mt-6 grid gap-6 xl:grid-cols-[2fr_1fr]">
-        <Skeleton className="h-80 rounded-sheet" />
-        <Skeleton className="h-80 rounded-sheet" />
+      <div className="flex flex-wrap gap-6">
+        {Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-44 flex-[1_1_200px] rounded-[22px]" />)}
+      </div>
+      <div className="flex flex-wrap gap-6">
+        <Skeleton className="h-80 flex-[2_1_460px] rounded-[22px]" />
+        <Skeleton className="h-80 flex-[1_1_300px] rounded-[22px]" />
       </div>
     </div>
   );

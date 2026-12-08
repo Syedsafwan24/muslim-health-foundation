@@ -47,21 +47,21 @@ export function AppSidebar({ groups, footer, user }: { groups: NavGroup[]; foote
     const Icon = ICONS[it.icon];
     return (
       <SidebarMenuItem key={it.href}>
-        <SidebarMenuButton asChild isActive={active(it.href)} tooltip={it.label} className="relative h-9 data-[active=true]:before:absolute data-[active=true]:before:inset-y-1 data-[active=true]:before:left-0 data-[active=true]:before:w-[3px] data-[active=true]:before:rounded-full data-[active=true]:before:bg-white group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:before:hidden">
+        <SidebarMenuButton asChild isActive={active(it.href)} tooltip={it.label} className="h-11 rounded-[14px] px-3 text-navy-100 hover:bg-white/10 hover:text-white data-[active=true]:bg-white data-[active=true]:font-semibold data-[active=true]:text-navy-700 group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-11! group-data-[collapsible=icon]:justify-center">
           <Link href={it.href}>
             <Icon aria-hidden />
             <span>{it.label}</span>
           </Link>
         </SidebarMenuButton>
-        {!!it.badge && <SidebarMenuBadge className="tabular-nums text-white/90">{it.badge}</SidebarMenuBadge>}
+        {!!it.badge && <SidebarMenuBadge className="top-2.5! right-2 rounded-full bg-pending-bg px-2 tabular-nums text-navy-900">{it.badge}</SidebarMenuBadge>}
       </SidebarMenuItem>
     );
   };
   return (
-    <Sidebar collapsible="icon">
-      <SidebarHeader className="h-16 justify-center">
+    <Sidebar collapsible="icon" variant="floating">
+      <SidebarHeader className="h-20 justify-center px-3">
         <Link href="/dashboard" className="flex items-center gap-3 px-1 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
-          <MhfLogo inverse className="size-9 shrink-0" />
+          <MhfLogo inverse className="size-11 shrink-0" />
           <span className="flex flex-col leading-tight group-data-[collapsible=icon]:hidden">
             <span className="text-ui font-semibold text-white">Muslim Health Foundation<sup aria-label="registered">®</sup></span>
             <span className="text-caption text-white/60">Bhatkal</span>
@@ -71,7 +71,7 @@ export function AppSidebar({ groups, footer, user }: { groups: NavGroup[]; foote
       <SidebarContent ref={contentRef} className="gap-0">
         {groups.map((g, i) => (
           <SidebarGroup key={g.label ?? i} className="py-1">
-            {g.label && <SidebarGroupLabel className="h-7 text-caption text-white/60">{g.label}</SidebarGroupLabel>}
+            {g.label && <SidebarGroupLabel className="h-7 px-3 text-caption text-navy-200">{g.label}</SidebarGroupLabel>}
             <SidebarMenu>{g.items.map(renderItem)}</SidebarMenu>
           </SidebarGroup>
         ))}
@@ -91,8 +91,8 @@ export function AppSidebar({ groups, footer, user }: { groups: NavGroup[]; foote
       <SidebarFooter>
         <SidebarSeparator />
         <SidebarMenu>{footer.map(renderItem)}</SidebarMenu>
-        <div className="flex items-center gap-2 rounded-control px-2 py-2 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:px-0">
-          <span title={`${user.name} · ${user.role}`} className="grid size-8 shrink-0 place-items-center rounded-full bg-white/15 text-caption font-semibold text-white">
+        <div className="flex items-center gap-2 rounded-[18px] bg-white/10 p-2 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:p-0">
+          <span title={`${user.name} · ${user.role}`} className="grid size-10 shrink-0 place-items-center rounded-[14px] bg-white text-label font-bold text-navy-700">
             {user.name.split(" ").map((w) => w[0]).slice(0, 2).join("")}
           </span>
           <span className="min-w-0 flex-1 leading-tight group-data-[collapsible=icon]:hidden">

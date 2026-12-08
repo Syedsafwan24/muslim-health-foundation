@@ -43,28 +43,28 @@ export function Topbar({
   }, []);
 
   return (
-    <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-rule bg-sheet px-3 sm:gap-3 sm:px-4" data-print-hide>
-      <SidebarTrigger aria-label="Toggle sidebar" className="size-10" />
+    <header className="sticky top-0 z-30 flex h-16 items-center gap-2 bg-paper/90 px-3 backdrop-blur sm:gap-3 sm:px-6" data-print-hide>
+      <SidebarTrigger aria-label="Toggle sidebar" className="size-11 rounded-full bg-sheet shadow-[0_8px_20px_-16px_rgba(27,42,91,0.4)]" />
       <label className="sr-only" htmlFor="fy-select">Fiscal year</label>
       <Select
         id="fy-select"
         value={fy}
         disabled={pending}
         onChange={(e) => start(async () => { await setFiscalYear(e.target.value); router.refresh(); })}
-        className="h-9 w-auto font-medium tabular-nums"
+        className="h-11 w-auto rounded-full border-0 bg-sheet px-4 font-semibold tabular-nums shadow-[0_8px_20px_-16px_rgba(27,42,91,0.4)]"
         options={years.map((y) => ({ value: y, label: `FY ${y}` }))}
       />
 
-      <button type="button" onClick={() => setPaletteOpen(true)} className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-control border border-rule bg-paper px-3 text-left text-ui text-slate-body hover:border-navy-200 sm:max-w-md">
+      <button type="button" onClick={() => setPaletteOpen(true)} className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full bg-sheet px-4 text-left text-ui text-slate-body shadow-[0_8px_20px_-16px_rgba(27,42,91,0.4)] hover:text-navy-900 sm:max-w-md">
         <Search aria-hidden className="size-4 shrink-0" />
         <span className="truncate">Search cases, people, vouchers…</span>
-        <kbd className="ml-auto hidden rounded-badge border border-rule bg-sheet px-1.5 font-mono text-caption whitespace-nowrap lg:inline">Ctrl K</kbd>
+        <kbd className="ml-auto hidden rounded-badge border border-rule bg-paper px-1.5 font-mono text-caption whitespace-nowrap lg:inline">Ctrl K</kbd>
       </button>
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
 
       <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
         {canToggleMeetingMode && (
-          <label className={cn("flex h-9 items-center gap-2 rounded-control px-1.5 text-label sm:px-3", globalMeetingMode ? "bg-redacted-bg text-redacted" : "text-slate-body")}>
+          <label className={cn("flex h-11 items-center gap-2 rounded-full px-2 text-label shadow-[0_8px_20px_-16px_rgba(27,42,91,0.4)] sm:px-4", globalMeetingMode ? "bg-redacted-bg text-redacted" : "bg-sheet text-slate-body")}>
             <EyeOff aria-hidden className="size-4" />
             <span className="hidden md:inline">Meeting mode</span>
             <Switch
@@ -84,9 +84,9 @@ export function Topbar({
         )}
         <Popover>
           <PopoverTrigger asChild>
-            <button type="button" className="relative grid size-10 place-items-center rounded-control text-slate-body hover:bg-navy-50" aria-label={`Notifications: ${total}`}>
+            <button type="button" className="relative grid size-11 place-items-center rounded-full bg-sheet text-navy-900 shadow-[0_8px_20px_-16px_rgba(27,42,91,0.4)] hover:bg-navy-50" aria-label={`Notifications: ${total}`}>
               <Bell aria-hidden className="size-5" />
-              {total > 0 && <span className="absolute right-1 top-1 min-w-4 rounded-full bg-rejected px-1 text-center text-[11px] leading-4 font-medium text-white tabular-nums">{total > 99 ? "99+" : total}</span>}
+              {total > 0 && <span className="absolute -top-0.5 -right-0.5 min-w-5 rounded-full bg-rejected px-1 text-center text-[11px] leading-5 font-medium text-white tabular-nums">{total > 99 ? "99+" : total}</span>}
             </button>
           </PopoverTrigger>
           <PopoverContent align="end" className="w-80 p-0">
@@ -115,7 +115,7 @@ export function Topbar({
 export function MeetingModeBanner({ reason }: { reason: "global" | "account" | "present" | "cases" }) {
   if (reason === "cases") {
     return (
-      <div role="status" className="sticky top-14 z-20 flex items-center gap-2 bg-redacted px-4 py-2 text-label text-white" data-print-hide>
+      <div role="status" className="sticky top-16 z-20 flex items-center gap-2 bg-redacted px-4 py-2 text-label text-white" data-print-hide>
         <EyeOff aria-hidden className="size-4 shrink-0" />
         Applications, patients and applicants are hidden for this account.
       </div>
@@ -127,7 +127,7 @@ export function MeetingModeBanner({ reason }: { reason: "global" | "account" | "
     present: "Identities are hidden in the present view.",
   }[reason];
   return (
-    <div role="status" className="sticky top-14 z-20 flex items-center gap-2 bg-redacted px-4 py-2 text-label text-white" data-print-hide>
+    <div role="status" className="sticky top-16 z-20 flex items-center gap-2 bg-redacted px-4 py-2 text-label text-white" data-print-hide>
       <EyeOff aria-hidden className="size-4 shrink-0" />
       {text} Case numbers, person codes, medical and financial details stay visible.
     </div>

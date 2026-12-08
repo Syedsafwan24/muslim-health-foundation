@@ -3,9 +3,10 @@ import type { HospitalType, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { monthKey } from "@/lib/fy";
 import { fyBounds, previousFy } from "@/lib/fy/db";
-import type { ViewContext } from "@/lib/redact";
+import { personRef, type ViewContext } from "@/lib/redact";
+import { PAYABLE } from "@/lib/applications/transitions";
 import { can } from "@/lib/auth/permissions";
-import { LIVE_PAYMENT } from "./shared";
+import { LIVE_PAYMENT, paidByApplication } from "./shared";
 import { listFunds } from "./funds";
 import { attentionCounts } from "./applications";
 
@@ -49,13 +50,15 @@ export async function getDashboard(ctx: ViewContext) {
   const seeDonations = can(ctx, "donations.read");
   const seeFunds = can(ctx, "funds.read");
   const seeAudit = can(ctx, "audit.read");
+  const seeCases = can(ctx, "applications.read");
+  const seePayments = can(ctx, "payments.read");
   const [cur, prev, funds, attention] = await Promise.all([
     fyFigures(ctx.fy, seeDonations),
     previousFy(ctx.fy).then((prev) => fyFigures(prev, seeDonations)),
     seeFunds ? listFunds(ctx) : null,
     attentionCounts(),
   ]);
-  const [repeat, pays, dons, byHospitalRows, diseaseMix, recent] = await Promise.all([
+  const [repeat, pays, dons, byHospitalRows, diseaseMix, recent, recentCases, waiting, owed] = await Promise.all([
     // Repeat = helped this FY and also had a case in an earlier FY.
     prisma.application.findMany({
       where: { patientId: { in: cur.helpedIds }, applicationDate: { lt: start }, status: { not: "DRAFT" } },
@@ -75,7 +78,33 @@ export async function getDashboard(ctx: ViewContext) {
           include: { actor: { select: { name: true } } },
         })
       : null,
+    // Latest recorded cases; names go through personRef, so meeting mode shows person codes.
+    seeCases
+      ? prisma.application.findMany({
+          where: { status: { not: "DRAFT" } },
+          orderBy: { applicationDate: "desc" },
+          take: 5,
+          select: { id: true, caseNo: true, status: true, approvedAmountPaise: true, patient: { select: { id: true, personCode: true, fullName: true } }, hospital: { select: { name: true } }, disease: { select: { name: true } } },
+        })
+      : [],
+    // Approved cases waiting longest for their money: case number and hospital only, never a name.
+    seeCases
+      ? prisma.application.findMany({
+          where: { status: { in: PAYABLE } },
+          orderBy: [{ decidedAt: "asc" }, { applicationDate: "asc" }],
+          take: 4,
+          select: { id: true, caseNo: true, decidedAt: true, applicationDate: true, approvedAmountPaise: true, hospital: { select: { name: true } } },
+        })
+      : [],
+    // Approved but not yet paid, across all open cases.
+    seePayments
+      ? Promise.all([
+          prisma.application.aggregate({ where: { status: { in: PAYABLE } }, _sum: { approvedAmountPaise: true } }),
+          prisma.payment.aggregate({ where: { ...LIVE_PAYMENT, application: { status: { in: PAYABLE } } }, _sum: { amountPaise: true } }),
+        ]).then(([a, p]) => (a._sum.approvedAmountPaise ?? 0n) - (p._sum.amountPaise ?? 0n))
+      : null,
   ]);
+  const paidOnWaiting = await paidByApplication(waiting.map((w) => w.id));
 
   // Months of the selected FY that have started (no zero-filled future months).
   // Each row's month is computed once; time-zone formatting is the expensive part.
@@ -107,6 +136,17 @@ export async function getDashboard(ctx: ViewContext) {
     diseaseMix,
     topHospitals,
     attention,
+    owedPaise: owed,
+    // Paid per month of the FY so far, for every role that sees the dashboard.
+    paidByMonth: flow.map((m) => ({ month: m.month, paid: m.disbursed })),
+    recentCases: recentCases.map((a) => ({
+      id: a.id, caseNo: a.caseNo, status: a.status, approvedPaise: a.approvedAmountPaise,
+      patient: personRef(a.patient, ctx), hospitalName: a.hospital?.name ?? null, diseaseName: a.disease?.name ?? null,
+    })),
+    waiting: waiting.map((w) => ({
+      id: w.id, caseNo: w.caseNo, since: w.decidedAt ?? w.applicationDate, hospitalName: w.hospital?.name ?? null,
+      duePaise: (w.approvedAmountPaise ?? 0n) - (paidOnWaiting.get(w.id) ?? 0n),
+    })),
     recent: recent?.map((r) => ({
       id: r.id,
       at: r.createdAt,

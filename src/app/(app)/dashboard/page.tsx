@@ -1,92 +1,268 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Activity } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { Activity, Banknote, Clock, FilePen, FileWarning, HandCoins, Plus, UserRound } from "lucide-react";
 import { getViewContext } from "@/lib/auth/context";
+import { can } from "@/lib/auth/permissions";
 import { getDashboard } from "@/lib/db/queries/analytics";
-import { formatINR } from "@/lib/money";
+import { formatINR, formatINRCompact } from "@/lib/money";
 import { fmtDateTime } from "@/lib/fy";
 import { AUDIT_ACTION } from "@/lib/labels";
-import { Delta, EmptyState, FundBar, PageHeader, SheetPanel, StatCard } from "@/components/app/bits";
-import { Donut, FlowChart, HBars } from "@/components/app/charts";
+import { cn } from "@/lib/utils";
+import { StatusBadge } from "@/components/app/bits";
+import { MhfLogo } from "@/components/app/mhf-logo";
 
 export const metadata: Metadata = { title: "Dashboard" };
+
+// "Soft" layout: rounded cards on the paper background, one dark hero card for the year's total.
+const card = "min-w-0 rounded-[22px] bg-sheet p-5 shadow-[0_14px_34px_-20px_rgba(27,42,91,0.28)] sm:p-6";
+const TONES = {
+  approved: "bg-approved-bg text-approved",
+  info: "bg-info-bg text-info",
+  pending: "bg-pending-bg text-pending",
+  rejected: "bg-rejected-bg text-rejected",
+  redacted: "bg-redacted-bg text-redacted",
+} as const;
+const FUND_COLOR: Record<string, string> = { ZAKAT: "var(--color-fund-zakat)", GENERAL: "var(--color-info)", INTEREST: "var(--color-redacted)" };
+const IST = "Asia/Kolkata";
 
 export default async function DashboardPage() {
   const ctx = await getViewContext();
   const d = await getDashboard(ctx);
   const s = d.stats;
-  const attention = [
-    { label: "approved cases waiting for payment", count: d.attention.toPay, href: "/applications?status=APPROVED,PARTIALLY_APPROVED,PAYMENT_PENDING" },
-    { label: "cheques not cleared after 30 days", count: d.attention.unclearedCheques, href: "/payments?uncleared30=1" },
-    { label: "cases missing documents", count: d.attention.missingDocs, href: "/applications?pendingDocs=1" },
-    { label: "unfinished entries (drafts)", count: d.attention.drafts, href: "/applications?status=DRAFT" },
+  const today = new Intl.DateTimeFormat("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: IST }).format(new Date());
+  const change = s.disbursed.prev > 0n ? Math.round((Number(s.disbursed.cur - s.disbursed.prev) / Number(s.disbursed.prev)) * 100) : null;
+
+  const tiles: { label: string; value: string; note: string; href?: string; icon: LucideIcon; tone: keyof typeof TONES }[] = [
+    ...(s.donations ? [{ label: "Donations received", value: formatINR(s.donations.cur), note: `${formatINRCompact(s.donations.prev)} last year`, href: "/donations", icon: HandCoins, tone: "approved" as const }] : []),
+    { label: "Approved, not paid", value: d.attention.toPay.toLocaleString("en-IN"), note: d.owedPaise != null ? `${formatINR(d.owedPaise)} to pay` : "cases waiting", href: "/applications?status=APPROVED,PARTIALLY_APPROVED,PAYMENT_PENDING", icon: Banknote, tone: "info" },
+    { label: "Unfinished drafts", value: d.attention.drafts.toLocaleString("en-IN"), note: "entries not saved as cases", href: "/applications?status=DRAFT", icon: FilePen, tone: "pending" },
+    { label: "Missing documents", value: d.attention.missingDocs.toLocaleString("en-IN"), note: "cases without all papers", href: "/applications?pendingDocs=1", icon: FileWarning, tone: "rejected" },
+    ...(can(ctx, "payments.read") ? [{ label: "Cheques not cleared", value: d.attention.unclearedCheques.toLocaleString("en-IN"), note: "after 30 days", href: "/payments?uncleared30=1", icon: Clock, tone: "redacted" as const }] : []),
   ];
 
+  const maxPaid = Math.max(...d.paidByMonth.map((m) => m.paid), 0);
+  const thisMonth = d.paidByMonth.at(-1)?.month;
+  const funds = d.funds?.map((f) => ({ ...f, color: FUND_COLOR[f.type] ?? "var(--color-navy-400)" }));
+  const inHand = funds?.reduce((t, f) => t + (f.balancePaise > 0n ? f.balancePaise : 0n), 0n) ?? 0n;
+
   return (
-    <>
-      <PageHeader title="Dashboard" meta={<>Fiscal year {ctx.fy}</>} />
+    <div className="space-y-6">
+      <header>
+        <p className="text-ui text-slate-body">{today}</p>
+        <h1 className="mt-1 text-h1 text-navy-900">Assalamu Alaikum, {ctx.name.split(" ")[0]}</h1>
+      </header>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Cases received" value={s.cases.cur.toLocaleString("en-IN")} delta={<Delta cur={s.cases.cur} prev={s.cases.prev} />} href="/applications" />
-        <StatCard label="Amount paid" value={formatINR(s.disbursed.cur)} delta={<Delta cur={s.disbursed.cur} prev={s.disbursed.prev} money />} rule="approved" />
-        {s.donations && <StatCard label="Donations received" value={formatINR(s.donations.cur)} delta={<Delta cur={s.donations.cur} prev={s.donations.prev} money />} rule="zakat" />}
-        <StatCard label="People helped" value={s.helped.cur.toLocaleString("en-IN")} delta={<span>{s.helped.repeat} helped in an earlier year too</span>} rule="info" />
-      </div>
-
-      {d.funds && (
-        <SheetPanel title="Fund balances" className="mt-6" rule="zakat">
-          <div className="space-y-4">
-            {d.funds.map((f) => <FundBar key={f.id} name={f.name} type={f.type} balancePaise={f.balancePaise} committedPct={f.committedPct} low={f.low} />)}
-          </div>
-        </SheetPanel>
-      )}
-
-      <div className={`mt-6 grid gap-6 ${d.flow ? "xl:grid-cols-[2fr_1fr]" : ""}`}>
-        {d.flow && (
-          <SheetPanel title="Donations received and amount paid, by month">
-            <FlowChart data={d.flow} />
-          </SheetPanel>
-        )}
-        <SheetPanel title="Disease mix">
-          {d.diseaseMix.length ? <Donut data={d.diseaseMix} label="Donut chart of cases by disease category" /> : <p className="text-ui text-slate-body">No cases this year yet.</p>}
-        </SheetPanel>
-      </div>
-
-      <div className="mt-6 grid gap-6 xl:grid-cols-[2fr_1fr]">
-        <SheetPanel title="Top hospitals by amount paid">
-          {d.topHospitals.length ? <HBars data={d.topHospitals} label="Bar chart of the top hospitals by amount paid" /> : <p className="text-ui text-slate-body">No payments this year yet.</p>}
-        </SheetPanel>
-        <SheetPanel title="Needs attention" rule="pending">
-          <ul className="divide-y divide-rule">
-            {attention.map((a) => (
-              <li key={a.label}>
-                <Link href={a.href} className="flex items-baseline gap-3 py-2.5 hover:underline">
-                  <span className="w-10 text-right text-h3 tabular-nums text-navy-900">{a.count}</span>
-                  <span className="text-ui text-slate-body">{a.label}</span>
+      <div className="flex flex-wrap gap-6">
+        <section aria-labelledby="hero" className={cn(card, "relative flex-[2_1_520px] overflow-hidden bg-navy-900 text-white")}>
+          <MhfLogo inverse className="pointer-events-none absolute -top-10 -right-12 size-64 opacity-[0.07]" />
+          <div className="relative space-y-4">
+            <h2 id="hero" className="text-ui text-navy-200">Paid to patients · FY {ctx.fy}</h2>
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="text-display tabular-nums">{formatINR(s.disbursed.cur)}</span>
+              {change != null && (
+                <span className="rounded-full bg-white/15 px-3 py-1 text-label">{change >= 0 ? "↑" : "↓"} {Math.abs(change)}% on last year</span>
+              )}
+            </div>
+            <dl className="flex flex-wrap gap-x-8 gap-y-3 text-ui text-navy-200">
+              <div><dt className="sr-only">Cases</dt><dd><span className="block text-h2 tabular-nums text-white">{s.cases.cur.toLocaleString("en-IN")}</span>cases</dd></div>
+              <div><dt className="sr-only">People helped</dt><dd><span className="block text-h2 tabular-nums text-white">{s.helped.cur.toLocaleString("en-IN")}</span>people helped</dd></div>
+              {d.owedPaise != null && <div><dt className="sr-only">Still to pay</dt><dd><span className="block text-h2 tabular-nums text-white">{formatINR(d.owedPaise)}</span>still to pay</dd></div>}
+            </dl>
+            <div className="flex flex-wrap gap-3 pt-1">
+              {can(ctx, "applications.write") && (
+                <Link href="/applications/new" className="inline-flex h-12 items-center gap-2 rounded-full bg-white px-5 text-ui font-semibold text-navy-900 hover:bg-navy-50">
+                  <Plus aria-hidden className="size-5" /> New application
                 </Link>
-              </li>
-            ))}
-          </ul>
-        </SheetPanel>
+              )}
+              {can(ctx, "payments.write") && (
+                <Link href="/payments" className="inline-flex h-12 items-center rounded-full border border-white/40 px-5 text-ui font-semibold text-white hover:bg-white/10">
+                  Record a payment
+                </Link>
+              )}
+            </div>
+          </div>
+        </section>
+
+        {funds && (
+          <section aria-labelledby="funds" className={cn(card, "flex-[1_1_300px]")}>
+            <h2 id="funds" className="text-h3 text-navy-900">Funds</h2>
+            <div className="mt-4 flex flex-wrap items-center gap-5">
+              <FundRing funds={funds} total={inHand} />
+              <ul className="min-w-40 flex-1 space-y-3">
+                {funds.map((f) => (
+                  <li key={f.id}>
+                    <span className="flex items-center gap-2 text-ui text-slate-body">
+                      <span aria-hidden className="size-2.5 rounded-full" style={{ background: f.color }} />
+                      {f.name}
+                      {f.low && <span className="rounded-full bg-rejected-bg px-2 text-caption font-medium text-rejected">Low</span>}
+                    </span>
+                    <span className="text-h3 tabular-nums text-navy-900">{formatINR(f.balancePaise)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
+        )}
       </div>
 
-      {d.recent && (
-        <SheetPanel title="Recent activity" className="mt-6" bodyClassName="p-0">
-          {d.recent.length === 0 ? (
-            <EmptyState icon={Activity}>No activity recorded yet.</EmptyState>
+      <div className="flex flex-wrap gap-6">
+        {tiles.map((t) => (
+          <Link key={t.label} href={t.href ?? "#"} className={cn(card, "flex flex-[1_1_200px] flex-col gap-3 transition-shadow hover:shadow-[0_18px_40px_-20px_rgba(27,42,91,0.4)]")}>
+            <span aria-hidden className={cn("grid size-12 place-items-center rounded-full", TONES[t.tone])}><t.icon className="size-5" /></span>
+            <span>
+              <span className="block text-h1 tabular-nums text-navy-900">{t.value}</span>
+              <span className="block text-ui text-slate-body">{t.label}</span>
+            </span>
+            <span className={cn("self-start rounded-full px-3 py-0.5 text-label", TONES[t.tone])}>{t.note}</span>
+          </Link>
+        ))}
+      </div>
+
+      <div className="flex flex-wrap gap-6">
+        <section aria-labelledby="bars" className={cn(card, "flex-[2_1_460px]")}>
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 id="bars" className="text-h3 text-navy-900">Paid each month</h2>
+            <span className="text-label text-slate-body">FY {ctx.fy}</span>
+          </div>
+          {maxPaid === 0 ? (
+            <p className="mt-6 text-ui text-slate-body">No payments recorded this year yet.</p>
           ) : (
-            <ul className="divide-y divide-rule">
-              {d.recent.map((r) => (
-                <li key={r.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-5 py-2.5 text-ui">
-                  <time className="w-40 shrink-0 text-caption text-slate-body">{fmtDateTime(r.at)}</time>
-                  <span className="text-navy-900">{r.summary ?? AUDIT_ACTION[r.action]}</span>
-                  <span className="text-caption text-slate-body">by {r.actor}</span>
+            <div
+              role="img"
+              aria-label={`Amount paid each month this year; highest ${formatINR(BigInt(Math.round(maxPaid * 100)))}`}
+              className="mt-5 grid h-56 items-end gap-2 sm:gap-3"
+              style={{ gridTemplateColumns: `repeat(${d.paidByMonth.length}, minmax(0, 1fr))` }}
+            >
+              {d.paidByMonth.map((m) => (
+                <div key={m.month} className="flex h-full flex-col items-center justify-end gap-2">
+                  <span className={cn("text-caption tabular-nums", m.month === thisMonth ? "font-medium text-navy-700" : "text-slate-body")}>
+                    {m.paid > 0 ? formatINRCompact(BigInt(Math.round(m.paid * 100))) : ""}
+                  </span>
+                  <div
+                    className={cn("w-full max-w-9 rounded-[10px]", m.month === thisMonth ? "bg-navy-700" : "bg-navy-200")}
+                    style={{ height: `${Math.max((m.paid / maxPaid) * 150, m.paid > 0 ? 6 : 2)}px` }}
+                  />
+                  <span className="text-caption text-slate-body">{monthLabel(m.month)}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {can(ctx, "applications.read") && (
+          <section aria-labelledby="waiting" className={cn(card, "flex-[1_1_300px]")}>
+            <h2 id="waiting" className="text-h3 text-navy-900">Waiting to be paid</h2>
+            {d.waiting.length === 0 ? (
+              <p className="mt-4 text-ui text-slate-body">Nothing is waiting. Every approved case has been paid.</p>
+            ) : (
+              <ul className="mt-3">
+                {d.waiting.map((w) => (
+                  <li key={w.id}>
+                    <Link href={`/applications/${w.id}`} className="flex min-h-16 items-center gap-4 rounded-xl py-2 hover:bg-paper">
+                      <span aria-hidden className="flex size-13 shrink-0 flex-col items-center justify-center rounded-2xl bg-info-bg text-info">
+                        <span className="text-h3 leading-none tabular-nums">{dayOf(w.since)}</span>
+                        <span className="text-caption font-medium">{monthOf(w.since)}</span>
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-ui font-semibold text-navy-900">{w.hospitalName ?? "Hospital not set"}</span>
+                        <span className="block text-label text-slate-body"><span className="font-mono">{w.caseNo}</span> · {formatINR(w.duePaise)} due</span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
+      </div>
+
+      {can(ctx, "applications.read") && (
+        <section aria-labelledby="recent-cases" className={card}>
+          <div className="flex items-center justify-between gap-2">
+            <h2 id="recent-cases" className="text-h3 text-navy-900">Recent cases</h2>
+            <Link href="/applications" className="inline-flex h-10 items-center text-ui font-semibold text-info hover:underline">See all</Link>
+          </div>
+          {d.recentCases.length === 0 ? (
+            <p className="mt-4 text-ui text-slate-body">No cases recorded yet.</p>
+          ) : (
+            <ul className="mt-2">
+              {d.recentCases.map((c) => (
+                <li key={c.id} className="border-t border-paper first:border-t-0">
+                  <Link href={`/applications/${c.id}`} className="flex min-h-17 flex-wrap items-center gap-x-4 gap-y-2 rounded-xl py-2 hover:bg-paper">
+                    <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-2xl bg-navy-50 text-ui font-bold text-navy-700">
+                      {c.patient.isRedacted ? <UserRound className="size-5" /> : initials(c.patient.displayName)}
+                    </span>
+                    <span className="min-w-0 flex-[1_1_200px]">
+                      <span className={cn("block truncate text-ui font-semibold", c.patient.isRedacted ? "font-mono text-redacted" : "text-navy-900")}>{c.patient.displayName}</span>
+                      <span className="block truncate text-label text-slate-body">
+                        <span className="font-mono">{c.caseNo}</span>{c.diseaseName && ` · ${c.diseaseName}`}{c.hospitalName && ` · ${c.hospitalName}`}
+                      </span>
+                    </span>
+                    <span className="flex flex-col items-end gap-1">
+                      <span className="text-ui font-semibold tabular-nums text-navy-900">{formatINR(c.approvedPaise)}</span>
+                      <StatusBadge status={c.status} />
+                    </span>
+                  </Link>
                 </li>
               ))}
             </ul>
           )}
-        </SheetPanel>
+        </section>
       )}
-    </>
+
+      {d.recent && (
+        <section aria-labelledby="activity" className={card}>
+          <div className="flex items-center justify-between gap-2">
+            <h2 id="activity" className="text-h3 text-navy-900">Recent activity</h2>
+            <Link href="/activity" className="inline-flex h-10 items-center text-ui font-semibold text-info hover:underline">Activity log</Link>
+          </div>
+          {d.recent.length === 0 ? (
+            <p className="mt-4 flex items-center gap-2 text-ui text-slate-body"><Activity aria-hidden className="size-4" /> No activity recorded yet.</p>
+          ) : (
+            <ol className="mt-3 space-y-3">
+              {d.recent.slice(0, 6).map((r) => (
+                <li key={r.id} className="flex gap-3">
+                  <span aria-hidden className="mt-2 size-2.5 shrink-0 rounded-full bg-navy-400 ring-4 ring-navy-50" />
+                  <span className="min-w-0 text-ui">
+                    <span className="text-navy-900">{r.summary ?? AUDIT_ACTION[r.action]}</span>
+                    <span className="block text-label text-slate-body">{r.actor} · {fmtDateTime(r.at)}</span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+      )}
+    </div>
   );
 }
+
+/** Fund balances as a ring; negative balances count as empty. */
+function FundRing({ funds, total }: { funds: { id: string; name: string; balancePaise: bigint; color: string }[]; total: bigint }) {
+  const C = 2 * Math.PI * 60;
+  let at = 0;
+  const parts = total > 0n
+    ? funds.filter((f) => f.balancePaise > 0n).map((f) => {
+        const len = (Number(f.balancePaise) / Number(total)) * C;
+        const part = { id: f.id, color: f.color, dash: `${Math.max(len - 4, 1)} ${C}`, offset: -at };
+        at += len;
+        return part;
+      })
+    : [];
+  return (
+    <svg viewBox="0 0 160 160" className="size-32 shrink-0" role="img" aria-label={`Money in hand: ${formatINR(total)}, ${funds.map((f) => `${f.name} ${formatINR(f.balancePaise)}`).join(", ")}`}>
+      <circle cx="80" cy="80" r="60" fill="none" stroke="var(--color-navy-50)" strokeWidth="18" />
+      <g transform="rotate(-90 80 80)">
+        {parts.map((p) => <circle key={p.id} cx="80" cy="80" r="60" fill="none" stroke={p.color} strokeWidth="18" strokeLinecap="round" strokeDasharray={p.dash} strokeDashoffset={p.offset} />)}
+      </g>
+      <text x="80" y="74" textAnchor="middle" className="fill-slate-body text-[13px]">in hand</text>
+      <text x="80" y="98" textAnchor="middle" className="fill-navy-900 text-[20px] font-semibold">{formatINRCompact(total)}</text>
+    </svg>
+  );
+}
+
+const initials = (name: string) => name.split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
+const monthLabel = (ym: string) => new Intl.DateTimeFormat("en-IN", { month: "short", timeZone: "UTC" }).format(new Date(`${ym}-01T00:00:00Z`));
+const dayOf = (d: Date) => new Intl.DateTimeFormat("en-IN", { day: "2-digit", timeZone: IST }).format(d);
+const monthOf = (d: Date) => new Intl.DateTimeFormat("en-IN", { month: "short", timeZone: IST }).format(d);

@@ -101,6 +101,13 @@
   --text-base--line-height: 26px;
 }
 
+/* The floating sidebar is a rounded navy panel ("Soft" layout); the mobile drawer is unchanged. */
+[data-variant="floating"] [data-sidebar="sidebar"] {
+  border: 0;
+  border-radius: 26px;
+  box-shadow: 0 20px 40px -24px rgba(27, 42, 91, 0.7);
+}
+
 /* shadcn's variables mapped onto the MHF tokens. */
 :root {
   --radius: 6px;
