@@ -261,6 +261,12 @@ async function main() {
     const isPending = status === "COMMITTEE_REVIEW";
     const serial = isDraft ? 0 : (caseSerial[fy] = (caseSerial[fy] ?? 0) + 1);
     const approved = Math.round((approx * (0.4 + rnd() * 0.5)) / 1000) * 1000;
+    // Payments come a couple of weeks after approval; the file is paid, then closed, after them.
+    const parts = !["PAYMENT_PENDING", "PAID", "CLOSED"].includes(status) ? []
+      : status === "PAYMENT_PENDING" ? [Math.round(approved / 2000) * 1000] : rnd() < 0.3 ? [approved / 2, approved / 2] : [approved];
+    const payDate = (k: number) => new Date(date.getTime() + (k + 3) * 864e5 * 4);
+    const paidAt = parts.length ? new Date(payDate(parts.length - 1).getTime() + 36e5) : null;
+    const closedAt = paidAt && status === "CLOSED" ? new Date(paidAt.getTime() + 864e5 * 2) : null;
 
     const app = await prisma.application.create({
       data: {
@@ -283,7 +289,7 @@ async function main() {
         monthlyIncomePaise: rnd() < 0.4 ? null : rupees(int(3, 15) * 1000),
         familyIncomePaise: rupees(int(6, 30) * 1000),
         // Paid cases have a closed file; rejected ones carry the remarks.
-        lockedAt: ["PAYMENT_PENDING", "PAID", "CLOSED"].includes(status) ? date : null,
+        lockedAt: closedAt ?? paidAt ?? (parts.length ? payDate(0) : null),
         rejectionReason: status === "REJECTED" ? "Treatment is covered by the government scheme (Ayushman Bharat)." : null,
         decidedById: isDraft || isPending ? null : gensec.id,
         decidedAt: isDraft || isPending ? null : date,
@@ -303,7 +309,7 @@ async function main() {
     await prisma.applicationStatusHistory.createMany({
       data: history.map(([fromStatus, toStatus], k) => ({
         applicationId: app.id, fromStatus, toStatus, changedById: k < 2 ? operator.id : accountant.id,
-        changedAt: new Date(date.getTime() + k * 36e5 * 20),
+        changedAt: toStatus === "PAID" ? paidAt! : toStatus === "CLOSED" ? closedAt! : toStatus === "PAYMENT_PENDING" ? payDate(0) : new Date(date.getTime() + k * 36e5 * 20),
       })),
     });
     await prisma.auditLog.create({
@@ -311,20 +317,20 @@ async function main() {
     });
 
     // payments
-    if (["PAYMENT_PENDING", "PAID", "CLOSED"].includes(status)) {
-      const parts = status === "PAYMENT_PENDING" ? [Math.round(approved / 2000) * 1000] : rnd() < 0.3 ? [approved / 2, approved / 2] : [approved];
+    {
       for (const [k, amt] of parts.entries()) {
-        const pd = new Date(date.getTime() + (k + 3) * 864e5 * 4);
+        const pd = payDate(k);
         const pfy = fyOf(pd);
         voucherSerial[pfy] = (voucherSerial[pfy] ?? 0) + 1;
-        const old = Date.now() - pd.getTime() > 864e5 * 45;
+        // A few cheques are still with the hospital, so "Mark cleared" has something to show.
+        const issued = i % 6 === 0 && k === parts.length - 1;
         const pay = await prisma.payment.create({
           data: {
             voucherNo: `V/${pfy}/${pad(voucherSerial[pfy], 5)}`,
             applicationId: app.id, fundId: zakat.id, amountPaise: rupees(amt), mode: "CHEQUE",
             chequeNo: String(chequeNo++), bankId: ownBank.id, paymentDate: pd, towards: "HOSPITAL_BILL",
             payeeType: "HOSPITAL", hospitalId: hospital.id,
-            status: old || i % 4 ? "CLEARED" : "ISSUED", clearedAt: old || i % 4 ? new Date(pd.getTime() + 864e5 * 5) : null,
+            status: issued ? "ISSUED" : "CLEARED", clearedAt: issued ? null : new Date(pd.getTime() + 864e5 * 5),
             createdById: accountant.id,
           },
         });

@@ -14,6 +14,8 @@ import { HBars } from "@/components/app/charts";
 import { Button } from "@/components/ui/button";
 
 export const metadata: Metadata = { title: "Reports" };
+// Dates, numbers and codes stay on one line; names and text may wrap.
+const NOWRAP = new Set(["date", "voucher", "caseNo", "ref", "receipt", "month", "code"]);
 
 export default async function ReportsPage({ searchParams }: { searchParams: SearchParams }) {
   const ctx = await getViewContext();
@@ -32,8 +34,8 @@ export default async function ReportsPage({ searchParams }: { searchParams: Sear
   return (
     <>
       <PageHeader title="Reports" meta={<>{REPORTS[key].label} · {period.label}</>} />
-      <div className="grid gap-6 lg:grid-cols-[240px_1fr]">
-        <nav aria-label="Reports" className="rounded-sheet bg-sheet p-2.5 shadow-sheet lg:sticky lg:top-6 lg:self-start">
+      <div className="grid gap-6 lg:grid-cols-[260px_1fr]">
+        <nav aria-label="Reports" className="min-w-0 rounded-sheet bg-sheet p-2.5 shadow-sheet lg:sticky lg:top-6 lg:self-start">
           <ol className="space-y-1">
             {(Object.keys(REPORTS) as ReportKey[]).map((k, i) => {
               const ok = allowed.includes(k);
@@ -56,7 +58,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Sear
         <div className="min-w-0 space-y-6">
           <p className="text-ui text-slate-body">{REPORTS[key].blurb}</p>
           <FilterBar filters={[
-            { name: "fy", label: "Fiscal year", type: "select", options: (await listFiscalYears()).map((y) => ({ value: y.code, label: y.code })) },
+            { name: "fy", label: "Fiscal year", type: "select", options: (await listFiscalYears()).map((y) => ({ value: y.code, label: y.code })), fallback: fy },
             { name: "from", label: "Or from", type: "date" },
             { name: "to", label: "To", type: "date" },
           ]} />
@@ -92,12 +94,12 @@ export default async function ReportsPage({ searchParams }: { searchParams: Sear
                   <table className="table-soft w-full text-ui">
                     <caption className="sr-only">{t.title}</caption>
                     <thead className="text-left text-slate-body">
-                      <tr>{t.columns.map((c) => <th key={c.key} scope="col" className={cn("px-3 py-3 text-caption font-semibold whitespace-nowrap whitespace-nowrap", c.align === "right" && "text-right")}>{c.label}</th>)}</tr>
+                      <tr>{t.columns.map((c) => <th key={c.key} scope="col" className={cn("px-3 py-3 text-caption font-semibold whitespace-nowrap", c.align === "right" && "text-right")}>{c.label}</th>)}</tr>
                     </thead>
                     <tbody>
                       {t.rows.map((r, i) => (
                         <tr key={i} className="h-[var(--row-h)] border-b border-rule">
-                          {t.columns.map((c) => <td key={c.key} className={cn("px-3 whitespace-nowrap", c.align === "right" && "text-right tabular-nums", c.money && "font-mono")}>{cellText(r[c.key], c.money)}</td>)}
+                          {t.columns.map((c) => <td key={c.key} className={cn("px-3 py-2", NOWRAP.has(c.key) || c.align === "right" ? "whitespace-nowrap" : "min-w-32", c.align === "right" && "text-right tabular-nums", c.money && "font-mono")}>{cellText(r[c.key], c.money)}</td>)}
                         </tr>
                       ))}
                     </tbody>

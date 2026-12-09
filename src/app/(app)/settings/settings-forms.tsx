@@ -57,8 +57,11 @@ export function OrgForm({ initial, readOnly }: { initial: { name: string; addres
 export function GlobalSwitch({ on, readOnly }: { on: boolean; readOnly: boolean }) {
   const { pending, run } = useRun();
   return (
-    <Switch checked={on} disabled={readOnly || pending} aria-label="Hide identities for everyone"
-      onCheckedChange={(v) => run(() => setMeetingMode({ on: v }), v ? "Names hidden for everyone" : "Names shown again")} />
+    <label className="inline-flex min-h-11 items-center gap-3 rounded-full bg-navy-50 px-4 text-ui font-bold text-navy-900">
+      <Switch checked={on} disabled={readOnly || pending} aria-label="Hide names for everyone"
+        onCheckedChange={(v) => run(() => setMeetingMode({ on: v }), v ? "Names hidden for everyone" : "Names shown again")} />
+      {on ? "On: names are hidden" : "Off: names are shown"}
+    </label>
   );
 }
 
@@ -122,8 +125,8 @@ export function MasterRow({ kind, id, name, label, uses, extra, categories, read
       <li className="flex items-center gap-3 px-3 py-2 text-ui">
         <span className="flex-1">{label ?? name}{kind === "bank" && extra?.isOwnAccount && <span className="ml-2 text-caption text-approved">MHF account</span>}{kind === "disease" && extra?.isChronic && <span className="ml-2 text-caption text-info">chronic</span>}</span>
         <span className="text-caption tabular-nums text-slate-body">{uses} in use</span>
-        {!readOnly && <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>Edit</Button>}
-        {!readOnly && !uses && <Button size="sm" variant="ghost" className="text-rejected" disabled={pending} onClick={() => run(() => deleteMaster({ kind, id: id! }), `${name} removed`)}>Remove</Button>}
+        {!readOnly && <Button size="sm" variant="outline" onClick={() => setEditing(true)}>Edit</Button>}
+        {!readOnly && !uses && <Button size="sm" variant="outline" className="text-rejected" disabled={pending} onClick={() => { if (window.confirm(`Remove "${name}" from the list?`)) run(() => deleteMaster({ kind, id: id! }), `${name} removed`); }}>Remove</Button>}
       </li>
     );
   }

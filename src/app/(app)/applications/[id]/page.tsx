@@ -11,7 +11,7 @@ import { getSetting } from "@/lib/settings";
 import { fmtDate, fmtDateTime } from "@/lib/fy";
 import { formatINR } from "@/lib/money";
 import {
-  AUDIT_ACTION, CASE_DOCUMENTS, GENDER, maritalLabel, PAYMENT_MODE, RELATION, TOWARDS, spouseLabel,
+  AUDIT_ACTION, CASE_DOCUMENTS, GENDER, maritalLabel, PAYMENT_MODE, RELATION, SIGNED_COPY, TOWARDS, spouseLabel,
 } from "@/lib/labels";
 import { EDITABLE, isLocked, PAYABLE, REJECTABLE, STATUS_LABEL } from "@/lib/applications/transitions";
 import type { PersonView } from "@/lib/redact";
@@ -103,8 +103,12 @@ export default async function CasePage({ params, searchParams }: { params: Promi
         </div>
       )}
       {a.lockedAt && a.status !== "REJECTED" && (
-        <div role="note" className="mb-4 flex items-center gap-2 rounded-sheet bg-sheet px-5 py-4 shadow-sheet text-ui text-navy-900">
-          <Lock aria-hidden className="size-4 shrink-0" /> Payment made, file closed on {fmtDate(a.lockedAt)}. The application and its documents can no longer be changed, except adding the signed copy{can(ctx, "applications.reopen") ? "." : ". Only the super admin can reopen it."}
+        <div role="note" className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-sheet bg-sheet px-5 py-4 shadow-sheet text-ui text-navy-900">
+          <Lock aria-hidden className="size-4 shrink-0" />
+          <span className="min-w-0 flex-1 basis-60">Payment made, file closed on {fmtDate(a.lockedAt)}. The application and its documents can no longer be changed, except adding the signed copy{can(ctx, "applications.reopen") ? "." : ". Only the super admin can reopen it."}</span>
+          {can(ctx, "attachments.write") && !a.masked && a.payments.length > 0 && !a.attachments.some((f) => f.type === SIGNED_COPY.type) && tab !== "documents" && (
+            <Button asChild variant="outline" size="sm"><Link href={`/applications/${a.id}?tab=documents`}>Add signed copy</Link></Button>
+          )}
         </div>
       )}
       {a.grantExpiresAt && <RevealBanner applicationId={a.id} expiresAt={a.grantExpiresAt.toISOString()} />}
@@ -403,7 +407,7 @@ async function HistoryTab({ id, masked }: { id: string; masked: boolean }) {
                 </p>
               ) : (
                 <p className={h.highlight ? "font-bold text-redacted" : "font-bold text-navy-900"}>
-                  {h.action === "REVEAL_IDENTITY" ? `Identity revealed by ${h.actor ?? "—"}` : h.text || AUDIT_ACTION[h.action as keyof typeof AUDIT_ACTION]}
+                  {h.action === "REVEAL_IDENTITY" ? `Identity revealed by ${h.actor ?? "—"}` : h.text?.replace(/ for case \S+$/, "") || AUDIT_ACTION[h.action as keyof typeof AUDIT_ACTION]}
                   {h.action !== "REVEAL_IDENTITY" && h.actor && <span className="ml-2 font-normal text-slate-body">by {h.actor}</span>}
                 </p>
               )}

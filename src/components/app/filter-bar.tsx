@@ -9,7 +9,7 @@ import { inputClass } from "./inputs";
 import { Select } from "./select";
 
 export type Filter =
-  | { name: string; label: string; type: "select"; options: { value: string; label: string }[] }
+  | { name: string; label: string; type: "select"; options: { value: string; label: string }[]; /** Shown when the URL has no value (no "All"). */ fallback?: string }
   | { name: string; label: string; type: "date" }
   | { name: string; label: string; type: "search"; placeholder?: string }
   | { name: string; label: string; type: "toggle" };
@@ -54,7 +54,7 @@ export function FilterBar({ filters, presets }: { filters: Filter[]; presets?: {
           const value = params.get(f.name) ?? "";
           if (f.type === "search") {
             return (
-              <div key={f.name} className="flex min-w-0 grow-[2] basis-80 flex-col gap-1.5 max-md:basis-full">
+              <div key={f.name} className="flex min-w-0 grow-[2] basis-80 flex-col gap-1.5 max-md:basis-40">
                 <label htmlFor={id} className="text-caption font-bold text-navy-900">Search</label>
                 <div className="relative">
                   <Search aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-body" />
@@ -63,7 +63,7 @@ export function FilterBar({ filters, presets }: { filters: Filter[]; presets?: {
               </div>
             );
           }
-          const fold = open ? "" : "max-md:hidden";
+          const fold = open ? "max-md:order-2" : "max-md:hidden";
           if (f.type === "toggle") {
             return (
               <label key={f.name} className={cn(fold, "inline-flex h-12 cursor-pointer items-center gap-2 rounded-control border border-rule bg-sheet px-3.5 text-ui")}>
@@ -76,7 +76,9 @@ export function FilterBar({ filters, presets }: { filters: Filter[]; presets?: {
             <div key={f.name} className={cn(fold, "flex min-w-0 grow basis-[130px] flex-col gap-1.5 max-md:basis-[calc(50%-0.5rem)] md:max-w-72")}>
               <label htmlFor={id} className="text-caption font-bold text-navy-900">{f.label}</label>
               {f.type === "select" ? (
-                <Select id={id} className="w-full" value={value} onChange={(e) => set(f.name, e.target.value)} options={f.options} placeholder="All" clearable />
+                f.fallback
+                  ? <Select id={id} className="w-full" value={value || f.fallback} onChange={(e) => set(f.name, e.target.value)} options={f.options} />
+                  : <Select id={id} className="w-full" value={value} onChange={(e) => set(f.name, e.target.value)} options={f.options} placeholder="All" clearable />
               ) : (
                 <input id={id} type="date" className={cn(inputClass, "w-full")} value={value} onChange={(e) => set(f.name, e.target.value)} />
               )}
@@ -84,12 +86,12 @@ export function FilterBar({ filters, presets }: { filters: Filter[]; presets?: {
           );
         })}
         {foldable && (
-          <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="inline-flex h-12 items-center gap-2 rounded-control border border-rule bg-sheet px-3.5 text-ui md:hidden">
+          <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="inline-flex h-12 shrink-0 items-center gap-2 rounded-full bg-sheet px-4 text-ui font-bold text-navy-900 shadow-control ring-1 ring-navy-100 max-md:order-1 md:hidden">
             <SlidersHorizontal aria-hidden className="size-4" /> {open ? "Hide filters" : "Filters"}{setCount > 0 && <span className="rounded-badge bg-navy-700 px-1.5 text-caption text-white tabular-nums">{setCount}</span>}
           </button>
         )}
         {active && (
-          <button type="button" onClick={() => { setQ(""); router.push(pathname); }} className="inline-flex h-12 items-center gap-1 rounded-full px-3.5 text-label font-bold text-info hover:bg-info-bg">
+          <button type="button" onClick={() => { setQ(""); router.push(pathname); }} className="inline-flex h-12 items-center gap-1 rounded-full px-3.5 text-label font-bold text-info hover:bg-info-bg max-md:order-3">
             <X aria-hidden className="size-4" /> Clear filters
           </button>
         )}
@@ -100,7 +102,7 @@ export function FilterBar({ filters, presets }: { filters: Filter[]; presets?: {
           {presets.map((p) => {
             const current = `?${params.toString()}` === p.query || (!params.toString() && p.query === "");
             return (
-              <Link key={p.label} href={`${pathname}${p.query}`} className={cn("rounded-badge px-2 py-1", current ? "bg-navy-700 text-white" : "text-info hover:bg-info-bg")} aria-current={current ? "page" : undefined}>
+              <Link key={p.label} href={`${pathname}${p.query}`} className={cn("inline-flex min-h-10 items-center rounded-full px-4 font-bold", current ? "bg-navy-700 text-white" : "bg-navy-50 text-navy-900 hover:bg-navy-100")} aria-current={current ? "page" : undefined}>
                 {p.label}
               </Link>
             );

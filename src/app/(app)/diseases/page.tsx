@@ -52,11 +52,11 @@ export default async function DiseasesPage({ searchParams }: { searchParams: Sea
         total={rows.length}
         pageSize={Math.max(rows.length, 1)}
         columns={[
-          { id: "name", header: "Disease", sortable: true, hideable: false },
-          { id: "category", header: "Category", sortable: true, hideable: false },
+          { id: "name", header: "Disease", sortable: true, hideable: false, phone: "title" },
+          { id: "category", header: "Category", sortable: true, hideable: false, phone: "sub" },
           { id: "patients", header: "Patients (FY)", align: "right", sortable: true, hideable: false, phoneHidden: true },
           { id: "cases", header: "Cases (FY)", align: "right", sortable: true, hideable: false },
-          { id: "paid", header: "Total paid (FY)", align: "right", sortable: true, hideable: false },
+          { id: "paid", header: "Total paid (FY)", align: "right", sortable: true, hideable: false, phone: "amount" },
           { id: "average", header: "Average per case", align: "right", sortable: true, hideable: false, phoneHidden: true },
         ]}
         // Most paid first, so diseases with no cases this year sink to the bottom.

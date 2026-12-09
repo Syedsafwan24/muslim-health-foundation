@@ -10,7 +10,9 @@ import { cn } from "@/lib/utils";
 // has already happened) and passed in as React nodes; this component owns only presentation:
 // URL-synced sort and page, sticky header, column visibility, stacked rows under 768px.
 
-export type Column = { id: string; header: string; align?: "right"; sortKey?: string; sortable?: boolean; hideable?: boolean; className?: string; hiddenByDefault?: boolean; /** Phone cards skip this row when the cell is empty. */ phoneOptional?: boolean; /** Not shown on phone cards. */ phoneHidden?: boolean };
+export type Column = { id: string; header: string; align?: "right"; sortKey?: string; sortable?: boolean; hideable?: boolean; className?: string; hiddenByDefault?: boolean; /** Phone cards skip this row when the cell is empty. */ phoneOptional?: boolean; /** Not shown on phone cards. */ phoneHidden?: boolean;
+  /** Compact phone card: title (bold, left), badge (right of title), sub (one muted line), amount (labelled, right). Unset columns show as label rows. */
+  phone?: "title" | "badge" | "sub" | "amount" };
 const Selection = createContext<{ ids: string[]; clear: () => void }>({ ids: [], clear: () => {} });
 /** The ticked rows, for the bulk bar rendered inside a DataTable. */
 export const useSelection = () => useContext(Selection);
@@ -77,6 +79,10 @@ export function DataTable({
     if ("metaKey" in e && (e.metaKey || e.ctrlKey)) window.open(r.href, "_blank");
     else router.push(r.href);
   };
+  // Phone cards: compact when the page assigns phone roles to its columns.
+  const shown = columns.filter((c) => visibility[c.id] !== false && !c.phoneHidden);
+  const compact = columns.some((c) => c.phone);
+  const pick = (r: Row, role: NonNullable<Column["phone"]>) => shown.filter((c) => c.phone === role).map((c) => <span key={c.id}>{r.cells[c.id]}</span>);
   const pages = total != null ? Math.max(1, Math.ceil(total / pageSize)) : 1;
   const selectable = !!bulk;
   const toggle = (id: string) => setSelected((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
@@ -164,7 +170,7 @@ export function DataTable({
                     {selectable && (
                       <td className="px-2.5" onClick={(e) => e.stopPropagation()}>
                         {r.original.selectable !== false && (
-                          <input type="checkbox" aria-label="Select row" checked={selected.has(r.id)} onChange={() => toggle(r.id)} />
+                          <input type="checkbox" aria-label="Select row" className="size-5 cursor-pointer accent-navy-700" checked={selected.has(r.id)} onChange={() => toggle(r.id)} />
                         )}
                       </td>
                     )}
@@ -183,6 +189,25 @@ export function DataTable({
           <ul className="divide-y divide-paper md:hidden">
             {sortedRows.map((r) => (
               <li key={r.id}>
+                {compact ? (
+                  <div role={r.href ? "link" : undefined} tabIndex={r.href ? 0 : undefined} onClick={(e) => open(r, e)} onKeyDown={(e) => e.key === "Enter" && open(r, e)} className="space-y-1.5 px-2 py-3.5">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0 text-ui font-bold text-navy-900">{pick(r, "title")}</div>
+                      <div className="flex shrink-0 flex-wrap justify-end gap-1">{pick(r, "badge")}</div>
+                    </div>
+                    {shown.some((c) => c.phone === "sub") && (
+                      <div className="flex flex-wrap gap-x-2 text-label text-slate-body">
+                        {shown.filter((c) => c.phone === "sub" && r.cells[c.id] != null && r.cells[c.id] !== "—").map((c, k) => <span key={c.id} className="inline-flex gap-2">{k > 0 && <span aria-hidden>·</span>}{r.cells[c.id]}</span>)}
+                      </div>
+                    )}
+                    {shown.filter((c) => c.phone === "amount").map((c) => (
+                      <div key={c.id} className="flex items-baseline justify-between gap-3 text-ui"><span className="text-label text-slate-body">{c.header}</span><span className="font-bold">{r.cells[c.id] ?? "—"}</span></div>
+                    ))}
+                    {shown.filter((c) => !c.phone && !(c.phoneOptional && r.cells[c.id] == null)).map((c) => (
+                      <div key={c.id} className="flex items-center justify-between gap-3 text-ui"><span className="text-label text-slate-body">{c.header}</span><span className="min-w-0 text-right">{r.cells[c.id] ?? "—"}</span></div>
+                    ))}
+                  </div>
+                ) : (
                 <div role={r.href ? "link" : undefined} tabIndex={r.href ? 0 : undefined} onClick={(e) => open(r, e)} onKeyDown={(e) => e.key === "Enter" && open(r, e)} className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 px-2 py-3">
                   {columns.filter((c) => visibility[c.id] !== false && !c.phoneHidden && !(c.phoneOptional && r.cells[c.id] == null)).map((c) => (
                     <div key={c.id} className="contents">
@@ -191,6 +216,7 @@ export function DataTable({
                     </div>
                   ))}
                 </div>
+                )}
               </li>
             ))}
           </ul>

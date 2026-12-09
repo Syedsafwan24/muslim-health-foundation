@@ -57,14 +57,14 @@ export default async function AuditPage({ searchParams }: { searchParams: Search
           { id: "action", header: "Action" },
           { id: "entity", header: "Record" },
           { id: "summary", header: "What happened" },
-          { id: "ip", header: "IP" },
+          { id: "ip", header: "IP", hiddenByDefault: true },
         ]}
         rows={data.rows.map((r) => ({
           id: r.id,
           tone: r.action === "REVEAL_IDENTITY" ? "alert" : undefined,
           cells: {
             at: <time className="whitespace-nowrap">{fmtDateTime(r.createdAt)}</time>,
-            actor: r.actor,
+            actor: <span className="whitespace-nowrap">{r.actor}</span>,
             action: r.action === "REVEAL_IDENTITY" ? <Pill tone="redacted">{AUDIT_ACTION[r.action]}</Pill> : AUDIT_ACTION[r.action],
             entity: r.entity,
             summary: r.summary === null ? <span className="text-redacted">Hidden in meeting mode</span> : <span>{r.summary}{r.reason && <span className="block text-caption text-slate-body">Reason: {r.reason}</span>}</span>,

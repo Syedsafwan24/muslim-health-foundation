@@ -32,7 +32,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Sea
         actions={can(ctx, "reports.export") && <ExportButton name="payments" />}
       />
       <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <StatCard icon={IndianRupee} label="Total paid out" value={formatINR(s.paidPaise)} delta="Excluding cancelled and bounced" rule="approved" />
+        <StatCard icon={IndianRupee} label="Total paid out" value={formatINR(s.paidPaise)} delta="Not counting cancelled" rule="approved" />
         <StatCard icon={Clock} label="Cheques not yet cleared" value={s.unclearedCount.toLocaleString("en-IN")} delta={formatINR(s.unclearedPaise)} rule="pending" />
         <StatCard icon={List} label="Payments" value={s.count.toLocaleString("en-IN")} rule="info" />
         <StatCard icon={AlertTriangle} label="Bounced or cancelled" value={s.failedCount.toLocaleString("en-IN")} />
@@ -53,15 +53,15 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Sea
         page={data.page}
         pageSize={data.pageSize}
         columns={[
-          { id: "voucher", header: "Voucher", sortKey: "voucher", hideable: false },
-          { id: "date", header: "Date", sortKey: "date", hideable: false },
-          { id: "case", header: "Case", sortKey: "case", hideable: false },
-          { id: "payee", header: "Payee", sortKey: "payee", hideable: false },
-          { id: "mode", header: "Mode", sortKey: "mode", hideable: false },
-          { id: "ref", header: "Cheque / ref", sortKey: "ref", hideable: false },
-          { id: "towards", header: "Towards", sortKey: "towards", hideable: false },
-          { id: "amount", header: "Amount", align: "right", sortKey: "amount", hideable: false },
-          { id: "status", header: "Status", sortKey: "status", hideable: false },
+          { id: "voucher", header: "Voucher", sortKey: "voucher", hideable: false, phone: "sub" },
+          { id: "date", header: "Date", sortKey: "date", hideable: false, phone: "sub" },
+          { id: "case", header: "Case", sortKey: "case", hideable: false, phone: "sub" },
+          { id: "payee", header: "Payee", sortKey: "payee", hideable: false, phone: "title" },
+          { id: "mode", header: "Mode", sortKey: "mode", hideable: false, phone: "sub" },
+          { id: "ref", header: "Cheque / ref", sortKey: "ref", hideable: false, phone: "sub" },
+          { id: "towards", header: "Towards", sortKey: "towards", hideable: false, phoneHidden: true },
+          { id: "amount", header: "Amount", align: "right", sortKey: "amount", hideable: false, phone: "amount" },
+          { id: "status", header: "Status", sortKey: "status", hideable: false, phone: "badge" },
         ]}
         rows={data.rows.map((r) => ({
           id: r.id,

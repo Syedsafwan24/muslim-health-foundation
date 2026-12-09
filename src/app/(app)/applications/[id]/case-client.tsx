@@ -203,15 +203,15 @@ export function AttachmentActions({ id, mime, title, verified, canVerify, canDel
   const [open, setOpen] = useState(false);
   const { pending, run } = useRun();
   return (
-    <div className="flex items-center gap-1">
+    <div className="flex flex-wrap items-center gap-2">
       <Button type="button" size="sm" variant="outline" onClick={() => setOpen(true)}>Preview</Button>
-      <Button size="icon" variant="ghost" asChild aria-label={`Download ${title}`}>
-        <a href={`/api/files/${id}?download=1`}><Download aria-hidden /></a>
+      <Button size="sm" variant="outline" asChild aria-label={`Download ${title}`}>
+        <a href={`/api/files/${id}?download=1`}><Download aria-hidden /> Download</a>
       </Button>
       {(canVerify || canDelete) && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button type="button" size="icon" variant="ghost" aria-label={`More actions for ${title}`} disabled={pending}><MoreHorizontal aria-hidden /></Button>
+            <Button type="button" size="sm" variant="outline" aria-label={`More actions for ${title}`} disabled={pending}><MoreHorizontal aria-hidden /> More</Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             {canVerify && <DropdownMenuItem onSelect={() => run(() => verifyAttachment({ id, verified: !verified }), verified ? "Verification removed" : "Document verified")}>{verified ? "Mark not verified" : "Mark verified"}</DropdownMenuItem>}
@@ -473,7 +473,7 @@ export function PaymentRowActions({ id, voucherNo, status, canManage, receipt = 
       )}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button size="icon" variant="ghost" aria-label={`Actions for ${voucherNo}`} disabled={pending}><MoreHorizontal aria-hidden /></Button>
+          <Button size="sm" variant="outline" aria-label={`Actions for ${voucherNo}`} disabled={pending}><MoreHorizontal aria-hidden /> More</Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem asChild><a href={`/api/export/voucher?id=${id}`} target="_blank" rel="noopener">Print voucher</a></DropdownMenuItem>

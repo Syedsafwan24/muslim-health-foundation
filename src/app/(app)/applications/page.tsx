@@ -80,14 +80,14 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
         page={data.page}
         pageSize={data.pageSize}
         columns={[
-          { id: "caseNo", header: "Case no", sortKey: "caseNo", hideable: false },
-          { id: "date", header: "Date", sortKey: "date", hideable: false },
-          { id: "patient", header: "Patient", sortKey: "patient", hideable: false },
-          { id: "disease", header: "Major problem", sortKey: "disease", hideable: false },
-          { id: "hospital", header: "Hospital", sortKey: "hospital", hideable: false },
-          { id: "approved", header: "Approved", align: "right", sortKey: "approved", hideable: false },
+          { id: "caseNo", header: "Case no", sortKey: "caseNo", hideable: false, phone: "sub" },
+          { id: "date", header: "Date", sortKey: "date", hideable: false, phone: "sub" },
+          { id: "patient", header: "Patient", sortKey: "patient", hideable: false, phone: "title" },
+          { id: "disease", header: "Major problem", sortKey: "disease", hideable: false, phone: "sub" },
+          { id: "hospital", header: "Hospital", sortKey: "hospital", hideable: false, phone: "sub" },
+          { id: "approved", header: "Approved", align: "right", sortKey: "approved", hideable: false, phone: "amount" },
           { id: "paid", header: "Paid", align: "right", hideable: false, phoneHidden: true },
-          { id: "status", header: "Status", sortKey: "status", hideable: false },
+          { id: "status", header: "Status", sortKey: "status", hideable: false, phone: "badge" },
           ...(canDelete ? [{ id: "actions", header: "Actions", hideable: false, className: "w-px whitespace-nowrap", phoneOptional: true }] : []),
         ]}
         rows={data.rows.map((a) => ({
@@ -99,12 +99,12 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
             patient: a.patient.isRedacted ? (
               <AliasChip code={a.patient.personCode} />
             ) : (
-              <span className="flex flex-col max-md:items-end">
+              <span className="flex flex-col">
                 <span className="flex items-center gap-2 font-semibold text-navy-900">
                   {a.patient.displayName}
                   {a.watchFlag && <Pill tone="pending">Watch</Pill>}
                 </span>
-                <span className="text-caption text-slate-body">{[a.gender && GENDER[a.gender], a.age != null && `${a.age} yrs`].filter(Boolean).join(" · ")}</span>
+                <span className="text-caption font-normal text-slate-body">{[a.gender && GENDER[a.gender], a.age != null && `${a.age} yrs`].filter(Boolean).join(" · ")}</span>
               </span>
             ),
             disease: a.diseaseName ?? "—",

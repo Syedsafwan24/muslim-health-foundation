@@ -33,7 +33,7 @@ export default async function DonationPage({ params }: { params: Promise<{ id: s
         meta={<>{d.cancelledAt ? <Pill tone="rejected">Cancelled</Pill> : d.isReceiptIssued ? <Pill tone="approved">Receipt issued</Pill> : <Pill tone="pending">Receipt not issued</Pill>}</>}
         actions={
           <>
-            {!d.cancelledAt && <Button variant="outline" asChild><a href={`/api/export/receipt?id=${d.id}`} target="_blank" rel="noopener"><Printer aria-hidden /> Print receipt</a></Button>}
+            {!d.cancelledAt && <Button asChild><a href={`/api/export/receipt?id=${d.id}`} target="_blank" rel="noopener"><Printer aria-hidden /> Print receipt</a></Button>}
             {canEdit && m && (
               <DonationDialog
                 donors={donors}

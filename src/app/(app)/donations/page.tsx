@@ -62,13 +62,13 @@ export default async function DonationsPage({ searchParams }: { searchParams: Se
         page={data.page}
         pageSize={data.pageSize}
         columns={[
-          { id: "receipt", header: "Receipt no", sortKey: "receipt", hideable: false },
-          { id: "date", header: "Date", sortKey: "date", hideable: false },
-          { id: "donor", header: "Donor", sortKey: "donor", hideable: false },
-          ...(funds.length > 1 ? [{ id: "fund", header: "Fund", sortKey: "fund", hideable: false }] : []),
-          { id: "mode", header: "Mode", sortKey: "mode", hideable: false },
-          { id: "ref", header: "Reference", sortKey: "ref", hideable: false },
-          { id: "amount", header: "Amount", align: "right" as const, sortKey: "amount", hideable: false },
+          { id: "receipt", header: "Receipt no", sortKey: "receipt", hideable: false, phone: "sub" as const },
+          { id: "date", header: "Date", sortKey: "date", hideable: false, phone: "sub" as const },
+          { id: "donor", header: "Donor", sortKey: "donor", hideable: false, phone: "title" as const },
+          ...(funds.length > 1 ? [{ id: "fund", header: "Fund", sortKey: "fund", hideable: false, phone: "badge" as const }] : []),
+          { id: "mode", header: "Mode", sortKey: "mode", hideable: false, phone: "sub" as const },
+          { id: "ref", header: "Reference", sortKey: "ref", hideable: false, phone: "sub" as const },
+          { id: "amount", header: "Amount", align: "right" as const, sortKey: "amount", hideable: false, phone: "amount" as const },
         ]}
         rows={data.rows.map((d) => ({
           id: d.id,

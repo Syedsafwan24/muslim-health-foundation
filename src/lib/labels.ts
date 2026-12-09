@@ -97,10 +97,10 @@ export const ID_TYPE: Record<IdType, string> = {
 };
 
 export const AUDIT_ACTION: Record<AuditAction, string> = {
-  CREATE: "Created", UPDATE: "Updated", DELETE: "Deleted", RESTORE: "Restored", LOGIN: "Sign-in", LOGOUT: "Sign-out",
-  APPROVE: "Approved", REJECT: "Rejected", PAY: "Payment", CANCEL_PAYMENT: "Payment cancelled",
+  CREATE: "Created", UPDATE: "Updated", DELETE: "Deleted", RESTORE: "Restored", LOGIN: "Signed in", LOGOUT: "Signed out",
+  APPROVE: "Approved", REJECT: "Rejected", PAY: "Paid", CANCEL_PAYMENT: "Payment cancelled",
   REVEAL_IDENTITY: "Identity revealed", FILE_VIEW: "File viewed", FILE_DOWNLOAD: "File downloaded",
-  EXPORT: "Export", SETTING_CHANGE: "Setting changed", MEETING_MODE_TOGGLE: "Meeting mode switched",
+  EXPORT: "Exported", SETTING_CHANGE: "Setting changed", MEETING_MODE_TOGGLE: "Hide names switched",
 };
 
 /** Options list for a <select>, in declaration order. */

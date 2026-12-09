@@ -1,7 +1,7 @@
 import "server-only";
 import { prisma } from "@/lib/db";
 import { can, type Capability } from "@/lib/auth/permissions";
-import { fmtDate, fmtMonth, byMonth } from "@/lib/fy";
+import { fmtDate, byMonth } from "@/lib/fy";
 import { fyBounds } from "@/lib/fy/db";
 import { formatINR } from "@/lib/money";
 import { PAYMENT_MODE, PAYMENT_STATUS, TOWARDS } from "@/lib/labels";
@@ -70,16 +70,16 @@ async function disbursements(ctx: ViewContext, p: Period): Promise<ReportTable[]
     {
       title: `Payments register — ${p.label}`,
       columns: [
-        { key: "month", label: "Month" }, { key: "date", label: "Date" }, { key: "voucher", label: "Voucher" }, { key: "caseNo", label: "Case" },
-        { key: "payee", label: "Payee" }, { key: "mode", label: "Mode" }, { key: "ref", label: "Cheque / ref" }, { key: "towards", label: "Towards" },
-        { key: "status", label: "Status" }, { key: "amount", label: "Amount", align: "right", money: true },
+        { key: "date", label: "Date" }, { key: "voucher", label: "Voucher" }, { key: "caseNo", label: "Case" },
+        { key: "payee", label: "Payee" }, { key: "amount", label: "Amount", align: "right", money: true },
+        { key: "mode", label: "Mode" }, { key: "ref", label: "Cheque / ref" }, { key: "towards", label: "Towards" }, { key: "status", label: "Status" },
       ],
       rows: pays.map((x) => ({
-        month: fmtMonth(x.paymentDate), date: fmtDate(x.paymentDate), voucher: x.voucherNo, caseNo: x.application.caseNo,
+        date: fmtDate(x.paymentDate), voucher: x.voucherNo, caseNo: x.application.caseNo,
         payee: x.hospital?.name ?? (payeeMasked(ctx) ? "—" : x.payeeName ?? "—"), mode: PAYMENT_MODE[x.mode], ref: x.chequeNo ?? x.referenceNo ?? "",
         towards: TOWARDS[x.towards], status: PAYMENT_STATUS[x.status], amount: x.amountPaise,
       })),
-      totals: { month: "Total", amount: sumBig(pays.map((x) => x.amountPaise)) },
+      totals: { date: "Total", amount: sumBig(pays.map((x) => x.amountPaise)) },
       chart: [...months].map(([m, rows]) => ({ name: m, value: toNum(sumBig(rows.map((x) => x.amountPaise))) })),
       chartLabel: "Amount paid by month",
     },

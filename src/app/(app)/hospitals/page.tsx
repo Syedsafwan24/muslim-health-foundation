@@ -51,12 +51,12 @@ export default async function HospitalsPage({ searchParams }: { searchParams: Se
         total={rows.length}
         pageSize={Math.max(rows.length, 1)}
         columns={[
-          { id: "name", header: "Hospital", sortable: true, hideable: false },
+          { id: "name", header: "Hospital", sortable: true, hideable: false, phone: "title" },
           { id: "type", header: "Type", sortable: true, hideable: false, phoneHidden: true },
-          { id: "city", header: "City", sortable: true, hideable: false },
+          { id: "city", header: "City", sortable: true, hideable: false, phone: "sub" },
           { id: "cases", header: "Cases (FY)", align: "right", sortable: true, hideable: false },
           { id: "patients", header: "Patients (FY)", align: "right", sortable: true, hideable: false, phoneHidden: true },
-          { id: "paid", header: "Total paid (FY)", align: "right", sortable: true, hideable: false },
+          { id: "paid", header: "Total paid (FY)", align: "right", sortable: true, hideable: false, phone: "amount" },
           { id: "pending", header: "Pending cheques", align: "right", sortable: true, hideable: false },
         ]}
         rows={rows.map((h) => ({

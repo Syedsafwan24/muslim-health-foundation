@@ -77,14 +77,14 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Sea
         page={data.page}
         pageSize={data.pageSize}
         columns={[
-          { id: "voucher", header: "Voucher", sortKey: "voucher", hideable: false },
-          { id: "date", header: "Date", sortKey: "date", hideable: false },
-          { id: "category", header: "Category", sortKey: "category", hideable: false },
-          { id: "description", header: "Description", sortKey: "description", hideable: false },
-          { id: "paidTo", header: "Paid to", sortKey: "paidTo", hideable: false },
-          { id: "mode", header: "Mode", sortKey: "mode", hideable: false },
-          { id: "fund", header: "Fund", sortKey: "fund", hideable: false },
-          { id: "amount", header: "Amount", align: "right", sortKey: "amount", hideable: false },
+          { id: "voucher", header: "Voucher", sortKey: "voucher", hideable: false, phone: "sub" },
+          { id: "date", header: "Date", sortKey: "date", hideable: false, phone: "sub" },
+          { id: "category", header: "Category", sortKey: "category", hideable: false, phone: "sub" },
+          { id: "description", header: "Description", sortKey: "description", hideable: false, phone: "title" },
+          { id: "paidTo", header: "Paid to", sortKey: "paidTo", hideable: false, phone: "sub" },
+          { id: "mode", header: "Mode", sortKey: "mode", hideable: false, phone: "sub" },
+          { id: "fund", header: "Fund", sortKey: "fund", hideable: false, phone: "badge" },
+          { id: "amount", header: "Amount", align: "right", sortKey: "amount", hideable: false, phone: "amount" },
         ]}
         rows={data.rows.map((e) => ({
           id: e.id,
