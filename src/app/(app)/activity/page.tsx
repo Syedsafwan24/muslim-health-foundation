@@ -44,7 +44,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Search
           { name: "from", label: "From", type: "date" },
           { name: "to", label: "To", type: "date" },
         ]}
-        presets={[{ label: "Identity reveals", query: "?action=REVEAL_IDENTITY" }, { label: "Meeting mode", query: "?action=MEETING_MODE_TOGGLE" }, { label: "Exports", query: "?action=EXPORT" }]}
+        presets={[{ label: "Identity reveals", query: "?action=REVEAL_IDENTITY" }, { label: "Hide names", query: "?action=MEETING_MODE_TOGGLE" }, { label: "Exports", query: "?action=EXPORT" }]}
       />
       <DataTable
         caption="Audit log"
@@ -68,7 +68,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Search
             action: r.action === "REVEAL_IDENTITY" ? <Pill tone="redacted">{AUDIT_ACTION[r.action]}</Pill> : AUDIT_ACTION[r.action],
             entity: r.entity,
             summary: r.summary === null ? <span className="text-redacted">Hidden in meeting mode</span> : <span>{r.summary}{r.reason && <span className="block text-caption text-slate-body">Reason: {r.reason}</span>}</span>,
-            ip: <span className="font-mono text-caption">{r.ipAddress ?? "—"}</span>,
+            ip: <span className="font-mono text-caption">{r.ipAddress?.replace(/^::ffff:/, "") ?? "—"}</span>,
           },
         }))}
         empty={<EmptyState icon={ScrollText}>No actions match these filters.</EmptyState>}

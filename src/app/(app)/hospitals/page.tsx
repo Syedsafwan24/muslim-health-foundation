@@ -32,7 +32,7 @@ export default async function HospitalsPage({ searchParams }: { searchParams: Se
           {can(ctx, "hospitals.write") && <HospitalDialog />}
         </>}
       />
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <StatCard icon={Building2} label="Hospitals" delta={`${rows.filter((h) => h.cases > 0).length} with cases this FY`} value={rows.length.toLocaleString("en-IN")} />
         <StatCard icon={FileText} label="Cases (FY)" value={sum("cases").toLocaleString("en-IN")} />
         <StatCard icon={IndianRupee} label="Paid (FY)" value={formatINR(rows.reduce((s, h) => s + h.paidPaise, 0n))} rule="approved" />
@@ -52,10 +52,10 @@ export default async function HospitalsPage({ searchParams }: { searchParams: Se
         pageSize={Math.max(rows.length, 1)}
         columns={[
           { id: "name", header: "Hospital", sortable: true, hideable: false },
-          { id: "type", header: "Type", sortable: true, hideable: false },
+          { id: "type", header: "Type", sortable: true, hideable: false, phoneHidden: true },
           { id: "city", header: "City", sortable: true, hideable: false },
           { id: "cases", header: "Cases (FY)", align: "right", sortable: true, hideable: false },
-          { id: "patients", header: "Patients (FY)", align: "right", sortable: true, hideable: false },
+          { id: "patients", header: "Patients (FY)", align: "right", sortable: true, hideable: false, phoneHidden: true },
           { id: "paid", header: "Total paid (FY)", align: "right", sortable: true, hideable: false },
           { id: "pending", header: "Pending cheques", align: "right", sortable: true, hideable: false },
         ]}

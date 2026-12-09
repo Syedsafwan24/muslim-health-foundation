@@ -157,7 +157,8 @@ export async function shellCounts(ctx: ViewContext) {
     notices.push({ label: "Cheques not cleared after 30 days", count: uncleared, href: "/payments?uncleared30=1" });
   }
   const applicationsBadge = can(ctx, "payments.write") ? toPay : can(ctx, "applications.write") ? drafts : 0;
-  return { notices, applicationsBadge, paymentsBadge: can(ctx, "payments.read") ? uncleared : 0 };
+  const applicationsBadgeLabel = can(ctx, "payments.write") ? `${applicationsBadge} approved, waiting to be paid` : `${applicationsBadge} unfinished entries`;
+  return { notices, applicationsBadge, applicationsBadgeLabel, paymentsBadge: can(ctx, "payments.read") ? uncleared : 0, paymentsBadgeLabel: `${uncleared} cheques not cleared after 30 days` };
 }
 
 export async function numberingPreview(fy: string) {

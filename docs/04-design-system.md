@@ -201,8 +201,13 @@ The top bar sits in the top-right corner beside the page title at ≥1280 (searc
 title block reserves its width through `--topbar-w`. Below 1280 it is a row above the title with
 a menu button, and search collapses to a round button on phones.
 
-Filters sit in a white sheet with bold 14px labels above each control. Stat cards carry an icon
-in a tinted circle, a 26px extrabold value, the label, and an optional note chip.
+Filters sit in a white sheet with bold 14px labels above each control. Stat cards show a 26px extrabold value, then the label
+with a small tinted icon beside it, and a note chip only when it adds information (never one that
+repeats the label). Counts of problems turn green at zero.
+
+Older users: every action is a visible, labelled button (Delete, Sign out, Show password), never
+only an icon or a hover. Blue text is a link; plain identifiers are not blue. Nothing important is
+cut off with "…" — let it wrap. The identity-hiding switch is called "Hide names" everywhere.
 
 Grid: 12 columns, 24px gutter. Case detail is 8 + 4 (main + history rail), collapsing to a
 single column under 1280. Forms are a 2-column field grid at ≥1024, single column below.

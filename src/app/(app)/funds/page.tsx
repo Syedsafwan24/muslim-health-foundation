@@ -1,8 +1,8 @@
+import { formatINR } from "@/lib/money";
 import type { Metadata } from "next";
 import { requirePage } from "@/lib/auth/context";
 import { can } from "@/lib/auth/permissions";
 import { listFunds } from "@/lib/db/queries/funds";
-import { FUND_TYPE } from "@/lib/labels";
 import { Field, FundBar, MoneyText, PageHeader, Pill, SheetPanel } from "@/components/app/bits";
 import { FundDialog } from "./fund-dialog";
 
@@ -33,13 +33,15 @@ export default async function FundsPage() {
             action={can(ctx, "funds.write") && <FundDialog initial={{ id: f.id, name: f.name, type: f.type, isRestricted: f.isRestricted, allowsExpenses: f.allowsExpenses, isActive: f.isActive, openingBalancePaise: f.openingPaise, password: "" }} />}
           >
             <FundBar name="Balance" type={f.type} balancePaise={f.balancePaise} committedPct={f.committedPct} low={f.low} />
-            <dl className="mt-4 grid gap-x-6 gap-y-3 border-t border-paper pt-4 grid-cols-2 sm:grid-cols-5">
-              <Field label="Type">{FUND_TYPE[f.type]}</Field>
+            {/* The figures that make up the balance, all years: opening + received − paid − expenses. */}
+            <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 border-t border-paper pt-4 lg:grid-cols-5">
               <Field label="Opening balance"><MoneyText paise={f.openingPaise} /></Field>
-              <Field label={`Donations received FY ${ctx.fy}`}><MoneyText paise={f.fyInflowPaise} /></Field>
-              <Field label={`Paid out FY ${ctx.fy}`}><MoneyText paise={f.fyOutflowPaise} /></Field>
+              <Field label="+ Donations received"><MoneyText paise={f.allInPaise} /></Field>
+              <Field label="− Paid to patients"><MoneyText paise={f.allOutPaise} /></Field>
+              <Field label="− Expenses"><MoneyText paise={f.allExpensePaise} /></Field>
               <Field label="Approved, not yet paid"><MoneyText paise={f.committedPaise} /></Field>
             </dl>
+            <p className="mt-3 text-caption text-slate-body">All years. This year ({ctx.fy}): {formatINR(f.fyInflowPaise)} received, {formatINR(f.fyOutflowPaise)} paid to patients.</p>
             {f.low && <p className="mt-3 text-ui text-rejected">The balance is below 10% of this year&apos;s inflow.</p>}
           </SheetPanel>
         ))}

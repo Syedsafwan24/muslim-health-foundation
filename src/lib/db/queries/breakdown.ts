@@ -6,7 +6,7 @@ import { byMonth } from "@/lib/fy";
 import { fyBounds } from "@/lib/fy/db";
 import { GENDER } from "@/lib/labels";
 import { currentAge, personRef, toAgeBand, type ViewContext } from "@/lib/redact";
-import { LIVE_PAYMENT } from "./shared";
+import { LIVE_PAYMENT, approvedOnly } from "./shared";
 import { months } from "./analytics";
 
 /** One slice of a breakdown: "Cardiac · 3 cases · 2 patients · ₹1,20,000". */
@@ -75,7 +75,7 @@ export async function caseBreakdown(ctx: ViewContext, scope: { hospitalId: strin
       fyPaise: fyTotal,
       cases: apps.length,
       patients: people.size,
-      approvedPaise: apps.reduce((s, a) => s + (a.approvedAmountPaise ?? 0n), 0n),
+      approvedPaise: apps.reduce((s, a) => s + (approvedOnly(a.status, a.approvedAmountPaise) ?? 0n), 0n),
       averagePaise: paidCases ? total / BigInt(paidCases) : 0n,
       largestPaise: apps.reduce((m, a) => (paidOf(a) > m ? paidOf(a) : m), 0n),
       pendingCheques: apps.reduce((s, a) => s + a._count.payments, 0),
@@ -96,7 +96,7 @@ export async function caseBreakdown(ctx: ViewContext, scope: { hospitalId: strin
       id: a.id, caseNo: a.caseNo, applicationDate: a.applicationDate, patient: personRef(a.patient, ctx),
       gender: a.patient.gender, age: shownAge(a.patient),
       diseaseName: a.disease?.name ?? null, categoryName: a.disease?.category.name ?? null, hospitalName: a.hospital?.name ?? null,
-      approvedPaise: a.approvedAmountPaise, paidPaise: paidOf(a), status: a.status,
+      approvedPaise: approvedOnly(a.status, a.approvedAmountPaise), paidPaise: paidOf(a), status: a.status,
     })),
     patients: [...people.values()].map(({ a, cases, paid, last }) => ({
       person: personRef(a.patient, ctx), gender: a.patient.gender, age: shownAge(a.patient),

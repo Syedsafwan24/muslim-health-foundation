@@ -1,7 +1,7 @@
 "use client";
 
 import { forwardRef, useEffect, useState } from "react";
-import { Check, Copy } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { groupRupees, paiseToRupeeString, parseRupees } from "@/lib/money";
 
@@ -38,7 +38,7 @@ export function MoneyInput({
         id={id}
         inputMode="decimal"
         autoComplete="off"
-        className={cn(inputClass, "pl-7 text-right tabular-nums")}
+        className={cn(inputClass, "pl-8 tabular-nums")}
         value={text}
         disabled={disabled}
         placeholder={placeholder ?? "0"}
@@ -57,7 +57,25 @@ export function MoneyInput({
 
 export const TextInput = forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement> & { invalid?: boolean }>(
   function TextInput({ className, invalid, ...p }, ref) {
+    if (p.type === "password") return <PasswordBox ref={ref} className={className} invalid={invalid} {...p} />;
     return <input ref={ref} className={cn(inputClass, className)} aria-invalid={invalid || undefined} {...p} />;
+  },
+);
+
+/** Every password field gets a Show button, so an older user can check what they typed. */
+const PasswordBox = forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement> & { invalid?: boolean }>(
+  function PasswordBox({ className, invalid, ...p }, ref) {
+    const [show, setShow] = useState(false);
+    return (
+      <div className="relative">
+        <input ref={ref} className={cn(inputClass, "pr-24", className)} aria-invalid={invalid || undefined} {...p} type={show ? "text" : "password"} />
+        <button type="button" onClick={() => setShow((v) => !v)} aria-pressed={show}
+          className="absolute inset-y-0 right-1.5 my-auto flex h-10 items-center gap-1.5 rounded-full px-3 text-label font-bold text-navy-700 hover:bg-navy-50">
+          {show ? <EyeOff aria-hidden className="size-4" /> : <Eye aria-hidden className="size-4" />}
+          {show ? "Hide" : "Show"}
+        </button>
+      </div>
+    );
   },
 );
 
@@ -97,26 +115,8 @@ export function FormField({
   );
 }
 
-/** Mono case number, copy on click. */
+/** Case number in a list row; the row itself opens the case. A draft has no number yet. */
 export function CaseNo({ value, className }: { value: string; className?: string }) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <button
-      type="button"
-      className={cn("group inline-flex items-center gap-1.5 whitespace-nowrap text-[14px] font-semibold tracking-[0.01em] tabular-nums text-info", className)}
-      onClick={(e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        void navigator.clipboard?.writeText(value).then(() => {
-          setCopied(true);
-          setTimeout(() => setCopied(false), 1200);
-        });
-      }}
-      aria-label={`Copy case number ${value}`}
-      title="Copy"
-    >
-      {value}
-      {copied ? <Check aria-hidden className="size-3.5 text-approved" /> : <Copy aria-hidden className="size-3.5 opacity-0 group-hover:opacity-60" />}
-    </button>
-  );
+  if (value.startsWith("DRAFT/")) return <span className={cn("whitespace-nowrap text-[14px] text-slate-body italic", className)}>Not numbered yet</span>;
+  return <span className={cn("whitespace-nowrap text-[14px] font-semibold tracking-[0.01em] tabular-nums text-info underline-offset-2 group-hover/row:underline", className)}>{value}</span>;
 }

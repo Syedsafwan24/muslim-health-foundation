@@ -11,12 +11,13 @@ import { getSetting } from "@/lib/settings";
 import { fmtDate, fmtDateTime } from "@/lib/fy";
 import { formatINR } from "@/lib/money";
 import {
-  AUDIT_ACTION, CASE_DOCUMENTS, GENDER, MARITAL, PAYMENT_MODE, RELATION, TOWARDS, spouseLabel,
+  AUDIT_ACTION, CASE_DOCUMENTS, GENDER, maritalLabel, PAYMENT_MODE, RELATION, TOWARDS, spouseLabel,
 } from "@/lib/labels";
 import { EDITABLE, isLocked, PAYABLE, REJECTABLE, STATUS_LABEL } from "@/lib/applications/transitions";
 import type { PersonView } from "@/lib/redact";
-import { AliasChip, Field, MoneyText, PageHeader, PaymentStatusBadge, Pill, SheetPanel, StatusBadge } from "@/components/app/bits";
+import { AliasChip, Field, MoneyText, PageHeader, PaymentStatusBadge, Pill, SheetPanel, StatusBadge, Tel } from "@/components/app/bits";
 import { DeleteButton } from "@/components/app/delete-button";
+import { approvedOnly } from "@/lib/db/queries/shared";
 import { Button } from "@/components/ui/button";
 import { readParams, type SearchParams } from "@/lib/params";
 import {
@@ -55,7 +56,7 @@ export default async function CasePage({ params, searchParams }: { params: Promi
       <PageHeader
         actionsAlign="start"
         back={{ href: "/applications", label: "Applications" }}
-        title={<span className="font-mono">{a.caseNo}</span>}
+        title={a.status === "DRAFT" ? "Unfinished entry" : <span className="font-mono">{a.caseNo}</span>}
         meta={
           <>
             <StatusBadge status={a.status} />
@@ -120,13 +121,13 @@ export default async function CasePage({ params, searchParams }: { params: Promi
       )}
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <Stat label="Approved (INR)" value={formatINR(a.approvedAmountPaise)} rule="info" />
+        <Stat label="Approved (INR)" value={approvedOnly(a.status, a.approvedAmountPaise) == null ? "—" : formatINR(a.approvedAmountPaise)} rule="info" />
         <Stat label="Paid" value={formatINR(a.paidPaise)} rule="approved" />
-        <Stat label="Approx hospital expenses" value={formatINR(a.approxExpensePaise)} />
-        <Stat label="Name of the hospital" value={a.hospital?.name ?? "—"} small sub={a.hospital?.city} />
+        <Stat label="Approx hospital expenses" value={formatINR(a.approxExpensePaise)} className="max-xl:col-span-2" />
+        <Stat label="Hospital" value={a.hospital?.name ?? "—"} small sub={a.hospital?.city} className="max-xl:col-span-2" />
       </div>
 
-      <nav aria-label="Case sections" className="mt-6 flex w-fit max-w-full gap-1 overflow-x-auto rounded-full bg-sheet p-1 shadow-sheet" data-print-hide>
+      <nav aria-label="Case sections" className="mt-6 flex flex-wrap gap-1 rounded-[24px] bg-sheet p-1 shadow-sheet sm:w-fit sm:rounded-full" data-print-hide>
         {tabs.map((t) => (
           <Link
             key={t.id}
@@ -171,12 +172,12 @@ function whatsappLink(a: A): string | null {
   return `https://wa.me/91${person.mobile}?text=${encodeURIComponent(text)}`;
 }
 
-function Stat({ label, value, rule = "navy", small, sub }: { label: string; value: string; rule?: "navy" | "info" | "approved"; small?: boolean; sub?: string | null }) {
+function Stat({ label, value, rule = "navy", small, sub, className }: { label: string; value: string; rule?: "navy" | "info" | "approved"; small?: boolean; sub?: string | null; className?: string }) {
   return (
-    <SheetPanel className="h-full" bodyClassName="px-4 py-4 sm:px-5 sm:py-5">
+    <SheetPanel className={`h-full ${className ?? ""}`} bodyClassName="px-4 py-4 sm:px-5 sm:py-5">
       <div className={small ? "font-display text-h3 font-extrabold text-navy-900 sm:text-[20px] sm:leading-7" : "font-display text-h2 font-extrabold tabular-nums tracking-[-0.02em] text-navy-900 [overflow-wrap:anywhere] sm:text-[28px] sm:leading-9"}>{value}</div>
-      <div className="mt-1.5 flex items-center gap-2 text-caption text-slate-body">
-        <span aria-hidden className={`size-2 shrink-0 rounded-full ${rule === "approved" ? "bg-approved" : rule === "info" ? "bg-info" : "bg-navy-700"}`} />
+      <div className="mt-1.5 flex items-start gap-2 text-caption text-slate-body">
+        <span aria-hidden className={`mt-1.5 size-2 shrink-0 rounded-full ${rule === "approved" ? "bg-approved" : rule === "info" ? "bg-info" : "bg-navy-700"}`} />
         {sub ? `${label} · ${sub}` : label}
       </div>
     </SheetPanel>
@@ -189,7 +190,7 @@ function PersonBlock({ title, p, extra }: { title: string; p: PersonView; extra?
       <SheetPanel title={title} rule="redacted">
         <div className="space-y-2">
           <AliasChip code={p.personCode} className="text-ui" />
-          <p className="text-body text-navy-900">{[p.gender && GENDER[p.gender], p.ageBand, MARITAL[p.maritalStatus]].filter(Boolean).join(" · ")}</p>
+          <p className="text-body text-navy-900">{[p.gender && GENDER[p.gender], p.ageBand, maritalLabel(p.maritalStatus, p.gender)].filter(Boolean).join(" · ")}</p>
           <p className="flex items-center gap-1.5 text-label text-redacted"><EyeOff aria-hidden className="size-3.5" /> Identity hidden for this meeting</p>
           {extra}
         </div>
@@ -203,11 +204,11 @@ function PersonBlock({ title, p, extra }: { title: string; p: PersonView; extra?
         <Field label="Father name">{p.fatherName}</Field>
         <Field label={spouseLabel(p.gender)}>{p.husbandName}</Field>
         <Field label="Address" className="sm:col-span-2">{p.addressLine}</Field>
-        <Field label="Marital status">{MARITAL[p.maritalStatus]}</Field>
+        <Field label="Marital status">{maritalLabel(p.maritalStatus, p.gender)}</Field>
         <Field label="Age · gender">{[p.age != null ? `${p.age} years` : null, p.gender && GENDER[p.gender]].filter(Boolean).join(" · ")}</Field>
         <Field label="Occupation">{p.occupation}</Field>
         <Field label="Religion">{p.religion}</Field>
-        <Field label="Mobile no." mono>{p.mobile}</Field>
+        <Field label="Mobile no." mono><Tel value={p.mobile} /></Field>
         {extra}
       </dl>
     </SheetPanel>

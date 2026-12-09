@@ -12,7 +12,8 @@ import { deleteCase, deleteDisease, deleteHospital, deletePerson } from "@/app/(
 const RUN = { case: deleteCase, person: deletePerson, hospital: deleteHospital, disease: deleteDisease };
 
 /** Super-admin delete: reason + password, then back to the list. The record is hidden, not erased. */
-export function DeleteButton({ kind, id, name, backTo }: { kind: keyof typeof RUN; id: string; name: string; backTo: string }) {
+/** Without `backTo` (a row button on a list) the list just refreshes. */
+export function DeleteButton({ kind, id, name, backTo, small = false }: { kind: keyof typeof RUN; id: string; name: string; backTo?: string; small?: boolean }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
@@ -27,12 +28,12 @@ export function DeleteButton({ kind, id, name, backTo }: { kind: keyof typeof RU
     if (!r.ok) return void toast.error(r.error);
     toast.success(`${name} deleted`);
     setOpen(false);
-    router.push(backTo);
+    if (backTo) router.push(backTo); else router.refresh();
   });
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" className="text-rejected"><Trash2 aria-hidden /> Delete</Button>
+        <Button variant="outline" size={small ? "sm" : "default"} className="text-rejected"><Trash2 aria-hidden /> Delete</Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); submit(); }}>

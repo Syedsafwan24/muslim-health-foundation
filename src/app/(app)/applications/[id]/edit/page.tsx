@@ -57,7 +57,7 @@ export default async function EditApplicationPage({ params, searchParams }: { pa
 
   return (
     <>
-      <PageHeader title="Edit application" meta={<span className="font-mono">{a.caseNo}</span>} back={{ href: `/applications/${id}`, label: a.caseNo }} />
+      <PageHeader title={a.status === "DRAFT" ? "Finish the application" : "Edit application"} meta={a.status === "DRAFT" ? undefined : <span className="font-mono">{a.caseNo}</span>} back={a.status === "DRAFT" ? { href: "/applications", label: "Applications" } : { href: `/applications/${id}`, label: a.caseNo }} />
       <ApplicationForm
         masters={{
           hospitals: m.hospitals, banks: m.banks, funds: funds.map((f) => ({ id: f.id, name: f.name })), introducers: names.introducers, doctors: names.doctors,

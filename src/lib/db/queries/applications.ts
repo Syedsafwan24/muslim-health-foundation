@@ -5,7 +5,7 @@ import { includeDeleted, prisma } from "@/lib/db";
 import { can } from "@/lib/auth/permissions";
 import { currentAge, personRef, redactPerson, scrubNames, toAgeBand, type PersonRef, type PersonView, type ViewContext } from "@/lib/redact";
 import { CASE_DOCUMENTS } from "@/lib/labels";
-import { attachmentView, isMaskedFor, LIVE_PAYMENT, pageArgs, paidByApplication, PAGE_SIZE, type AttachmentView, type Page } from "./shared";
+import { attachmentView, isMaskedFor, LIVE_PAYMENT, pageArgs, paidByApplication, PAGE_SIZE, type AttachmentView, type Page, APPROVED_STATUSES, approvedOnly } from "./shared";
 import { paymentView, type PaymentView } from "./payments";
 
 export type ApplicationFilters = {
@@ -135,7 +135,7 @@ export async function listApplications(ctx: ViewContext, f: ApplicationFilters) 
   }
   const where: Prisma.ApplicationWhereInput = { AND: and };
 
-  const [rows, total, sums, paidSum, people, unpaid] = await Promise.all([
+  const [rows, total, sums, paidSum, people, unpaid, drafts] = await Promise.all([
     prisma.application.findMany({
       where,
       orderBy: orderBy(ctx, f.sort ?? "-date"),
@@ -143,10 +143,12 @@ export async function listApplications(ctx: ViewContext, f: ApplicationFilters) 
       include: { patient: true, disease: { include: { category: true } }, hospital: true },
     }),
     prisma.application.count({ where }),
-    prisma.application.aggregate({ where, _sum: { requestedAmountPaise: true, approvedAmountPaise: true } }),
+    // A rejected case may still carry the amount from before; it is not money approved.
+    prisma.application.aggregate({ where: { AND: [where, { status: { in: [...APPROVED_STATUSES] } }] }, _sum: { requestedAmountPaise: true, approvedAmountPaise: true } }),
     prisma.payment.aggregate({ where: { ...LIVE_PAYMENT, application: where }, _sum: { amountPaise: true } }),
     prisma.application.groupBy({ by: ["patientId"], where }).then((g) => g.length),
     prisma.application.count({ where: { AND: [where, { status: { in: ["APPROVED", "PARTIALLY_APPROVED", "PAYMENT_PENDING"] } }] } }),
+    prisma.application.count({ where: { status: "DRAFT" } }),
   ]);
   const paid = await paidByApplication(rows.map((r) => r.id));
   const out: Page<ApplicationRow> = {
@@ -161,7 +163,7 @@ export async function listApplications(ctx: ViewContext, f: ApplicationFilters) 
       categoryName: a.disease?.category.name ?? null,
       hospitalName: a.hospital?.name ?? null,
       requestedPaise: a.requestedAmountPaise,
-      approvedPaise: a.approvedAmountPaise,
+      approvedPaise: approvedOnly(a.status, a.approvedAmountPaise),
       paidPaise: paid.get(a.id) ?? 0n,
       status: a.status,
       priority: a.priority,
@@ -179,6 +181,8 @@ export async function listApplications(ctx: ViewContext, f: ApplicationFilters) 
       paid: paidSum._sum.amountPaise ?? 0n,
       patients: people,
       notPaidYet: unpaid,
+      /** All unfinished entries, whatever the filters. */
+      drafts,
     },
   };
 }

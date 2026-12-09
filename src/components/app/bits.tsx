@@ -125,14 +125,14 @@ const STAT_TONE = {
 /** Icon in a tinted circle, big figure, label beneath, optional note chip in the same tint. */
 export function StatCard({ label, value, delta, rule = "navy", href, icon: Icon }: { label: string; value: React.ReactNode; delta?: React.ReactNode; rule?: keyof typeof STAT_TONE; href?: string; icon?: LucideIcon }) {
   const body = (
-    <SheetPanel className="h-full" bodyClassName="flex h-full flex-col gap-3.5 p-4 sm:p-5">
-      {Icon && <span aria-hidden className={cn("grid size-12 place-items-center rounded-full max-sm:hidden", STAT_TONE[rule])}><Icon className="size-[22px]" /></span>}
-      <span className="block">
-        {/* Sized so ₹ crore amounts still fit a narrow card (two per row on a phone); long values wrap. */}
-        <span className="block font-display text-h2 font-extrabold tabular-nums tracking-[-0.02em] text-navy-900 [overflow-wrap:anywhere] sm:text-[26px] sm:leading-[34px]">{value}</span>
-        <span className="block text-ui text-slate-body">{label}</span>
+    <SheetPanel className="h-full" bodyClassName="flex h-full flex-col gap-1.5 p-4 sm:px-5">
+      {/* Sized so ₹ crore amounts still fit a narrow card (two per row on a phone); long values wrap. */}
+      <span className="block font-display text-h2 font-extrabold tabular-nums tracking-[-0.02em] text-navy-900 [overflow-wrap:anywhere] sm:text-[26px] sm:leading-[34px]">{value}</span>
+      <span className="flex items-center gap-2 text-ui text-slate-body">
+        {Icon && <span aria-hidden className={cn("grid size-7 shrink-0 place-items-center rounded-full", STAT_TONE[rule])}><Icon className="size-4" /></span>}
+        {label}
       </span>
-      {delta && <span className={cn("self-start rounded-badge px-2.5 py-0.5 text-caption font-bold", STAT_TONE[rule])}>{delta}</span>}
+      {delta && <span className={cn("mt-1 self-start rounded-badge px-2.5 py-0.5 text-caption font-bold", STAT_TONE[rule])}>{delta}</span>}
     </SheetPanel>
   );
   return href ? <Link href={href} className="block h-full rounded-sheet transition-transform hover:-translate-y-0.5">{body}</Link> : body;
@@ -232,13 +232,21 @@ export function FundBar({ name, type, balancePaise, committedPct, low }: { name:
         <div className="text-caption text-slate-body">{name}</div>
         <MoneyText paise={balancePaise} className={cn("text-[28px] leading-9 font-extrabold tracking-[-0.02em]", balancePaise < 0n ? "text-rejected" : "text-navy-900")} />
       </div>
-      <div className="h-2.5 overflow-hidden rounded-full bg-navy-50 sm:mt-5" role="img" aria-label={`${committedPct}% used`}>
+      <div className="h-2.5 overflow-hidden rounded-full bg-navy-50 sm:mt-5" role="img" aria-label={`${committedPct}% paid or promised`}>
         <div className={cn("h-full rounded-full", color)} style={{ width: `${committedPct}%` }} />
       </div>
       <div className="flex items-center gap-2 text-caption font-bold whitespace-nowrap text-navy-900 sm:mt-5">
-        {committedPct}% used
+        {committedPct}% paid or promised
         {low && <Pill tone="rejected">Running low</Pill>}
       </div>
     </div>
   );
+}
+
+/** A phone number older users can tap to call. Hidden (redacted) values stay plain text. */
+export function Tel({ value }: { value?: string | null }) {
+  if (!value) return null;
+  const digits = value.replace(/[^\d+]/g, "");
+  if (digits.length < 6) return <>{value}</>;
+  return <a href={`tel:${digits}`} className="text-info underline underline-offset-2 hover:text-navy-900">{value}</a>;
 }

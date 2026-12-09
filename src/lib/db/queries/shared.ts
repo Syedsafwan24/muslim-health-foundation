@@ -19,6 +19,10 @@ export const pageArgs = (page: number, pageSize = PAGE_SIZE) => ({
  * Payments that count as money out. A cleared payment is never edited; cancelling it adds a
  * negative counter-entry (reversalOfId) that is itself live, so the two net to zero.
  */
+/** Cases MHF actually approved. A draft, a pending or a rejected case may carry an amount, but it is not approved money. */
+export const APPROVED_STATUSES = ["APPROVED", "PARTIALLY_APPROVED", "PAYMENT_PENDING", "PAID", "CLOSED"] as const;
+export const approvedOnly = (status: string, paise: bigint | null) => ((APPROVED_STATUSES as readonly string[]).includes(status) ? paise : null);
+
 export const LIVE_PAYMENT: Prisma.PaymentWhereInput = { status: { notIn: ["CANCELLED", "BOUNCED"] }, deletedAt: null };
 
 /** Sum of live payments per application id. */

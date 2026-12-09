@@ -6,7 +6,7 @@ import { fmtDate, fmtDateTime, fromDateInput, isFiscalYear } from "@/lib/fy";
 import { fyBounds } from "@/lib/fy/db";
 import { amountInWords, formatINR } from "@/lib/money";
 import {
-  GENDER, MARITAL, PAYEE_TYPE, PAYMENT_MODE, PAYMENT_STATUS, RELATION, TOWARDS, AUDIT_ACTION, spouseLabel,
+  GENDER, maritalLabel, PAYEE_TYPE, PAYMENT_MODE, PAYMENT_STATUS, RELATION, TOWARDS, AUDIT_ACTION, spouseLabel,
 } from "@/lib/labels";
 import { STATUS_LABEL } from "@/lib/applications/transitions";
 import type { PersonView, ViewContext } from "@/lib/redact";
@@ -44,11 +44,11 @@ function paperPerson(p: PersonView): PaperPerson {
   const gender = p.gender ? GENDER[p.gender] : "";
   if (p.isRedacted) {
     const h = "Hidden";
-    return { name: `Hidden — meeting mode (${p.personCode})`, father: h, spouseLabel: spouseLabel(p.gender), spouse: h, address: h, marital: MARITAL[p.maritalStatus], age: p.ageBand ?? "", gender, religion: h, occupation: h, mobile: h };
+    return { name: `Hidden — meeting mode (${p.personCode})`, father: h, spouseLabel: spouseLabel(p.gender), spouse: h, address: h, marital: maritalLabel(p.maritalStatus, p.gender), age: p.ageBand ?? "", gender, religion: h, occupation: h, mobile: h };
   }
   return {
     name: p.fullName, father: p.fatherName ?? "", spouseLabel: spouseLabel(p.gender), spouse: p.husbandName ?? "",
-    address: [p.addressLine, p.areaName, p.city, p.pincode].filter(Boolean).join(", "), marital: MARITAL[p.maritalStatus],
+    address: [p.addressLine, p.areaName, p.city, p.pincode].filter(Boolean).join(", "), marital: maritalLabel(p.maritalStatus, p.gender),
     age: p.age != null ? String(p.age) : "", gender, religion: p.religion ?? "", occupation: p.occupation ?? "", mobile: p.mobile ?? "",
   };
 }

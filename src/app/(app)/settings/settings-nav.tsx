@@ -8,7 +8,7 @@ export function SettingsNav({ tabs }: { tabs: { href: string; label: string }[] 
   const pathname = usePathname();
   return (
     <nav aria-label="Settings" className="min-w-0 rounded-sheet bg-sheet p-2.5 shadow-sheet lg:sticky lg:top-6 lg:self-start">
-      <ul className="flex gap-1 overflow-x-auto lg:flex-col">
+      <ul className="flex flex-wrap gap-1 lg:flex-col">
         {tabs.map((t) => {
           const active = pathname === t.href;
           return (

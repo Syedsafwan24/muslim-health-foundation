@@ -5,7 +5,7 @@ import type { readParams } from "@/lib/params";
 import { fyBounds } from "@/lib/fy/db";
 import { identityHash, normaliseMobile, normaliseName } from "@/lib/crypto";
 import { personRef, redactPerson, toAgeBand, currentAge, type PersonRef, type PersonView, type ViewContext } from "@/lib/redact";
-import { LIVE_PAYMENT, pageArgs, PAGE_SIZE, type Page } from "./shared";
+import { LIVE_PAYMENT, pageArgs, PAGE_SIZE, type Page, approvedOnly } from "./shared";
 import { priorAid } from "./applications";
 
 export type PersonRow = {
@@ -166,7 +166,7 @@ export async function getPerson(ctx: ViewContext, id: string) {
   ]);
   const caseRow = (a: (typeof asPatient)[number]) => ({
     id: a.id, caseNo: a.caseNo, applicationDate: a.applicationDate, status: a.status,
-    requestedPaise: a.requestedAmountPaise, approvedPaise: a.approvedAmountPaise,
+    requestedPaise: a.requestedAmountPaise, approvedPaise: approvedOnly(a.status, a.approvedAmountPaise),
     paidPaise: a.payments.reduce((s, x) => s + x.amountPaise, 0n),
     diseaseName: a.disease?.name ?? null, hospitalName: a.hospital?.name ?? null,
   });

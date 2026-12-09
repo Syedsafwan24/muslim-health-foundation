@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 import { checkDuplicates, loadPerson, saveApplication, submitApplication } from "./actions";
 import { useAddDialog, type AddKind } from "./add-dialog";
 import { searchPeopleAction } from "../prefs-actions";
-import { DocumentSlots, type SlotFile } from "./[id]/case-client";
+import { DiscardDraft, DocumentSlots, type SlotFile } from "./[id]/case-client";
 
 // The screen follows the MHF paper form block by block, with no fields the paper does not have.
 // Cases reach the office already approved, so the last step records the case as approved.
@@ -236,15 +236,16 @@ export function ApplicationForm({
                 aria-current={i === step ? "step" : undefined}
                 className={cn("flex h-10 items-center gap-2 rounded-control px-2.5 text-ui disabled:opacity-50 sm:px-3", i === step ? "bg-navy-700 text-white" : i < step ? "text-navy-900 hover:bg-navy-50" : "text-slate-body hover:bg-navy-50")}
               >
-                <span className={cn("grid size-5 place-items-center rounded-full text-caption tabular-nums", i === step ? "bg-white text-navy-700" : "border border-current")}>{i < step ? <Check className="size-3" aria-hidden /> : i + 1}</span>
+                <span className={cn("grid size-6 place-items-center rounded-full text-caption font-bold tabular-nums", i === step ? "bg-white text-navy-700" : i < step ? "bg-approved text-white" : "border border-current")}>{i < step ? <Check className="size-3.5" aria-hidden /> : i + 1}</span>
                 <span className={i === step ? "" : "sr-only sm:not-sr-only"}>{label}</span>
               </button>
               {i < STEPS.length - 1 && <span aria-hidden className="hidden h-px w-4 bg-rule sm:block" />}
             </li>
           ))}
         </ol>
+        <p className="text-ui text-slate-body sm:hidden">Step {step + 1} of {STEPS.length}: <strong className="text-navy-900">{STEPS[step]}</strong></p>
         <p className="text-caption text-slate-body" aria-live="polite">
-          {caseNo && <span className="mr-2 font-mono">{caseNo}</span>}
+          {caseNo && <span className="mr-2 font-mono">{caseNo.startsWith("DRAFT/") ? "Draft" : caseNo}</span>}
           {saving ? "Saving…" : savedAt ? `Saved ${savedAt.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}` : id ? "Saved" : "Not saved yet"}
         </p>
       </div>
@@ -309,9 +310,18 @@ export function ApplicationForm({
           )}
         </section>
 
+        {step === PAY && isDraft && !!docs?.missing.length && (
+          <p className="mt-4 flex items-start gap-2 rounded-sheet bg-pending-bg px-4 py-3 text-ui text-navy-900">
+            <AlertTriangle aria-hidden className="mt-0.5 size-5 shrink-0 text-pending" />
+            <span><strong>Not uploaded yet:</strong> {docs.missing.join(", ")}. You can add them later from the case.</span>
+          </p>
+        )}
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-          <div>{step > 0 && <Button type="button" variant="outline" onClick={() => setStep((s) => s - 1)}>Back</Button>}</div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            {step > 0 && <Button type="button" variant="outline" onClick={() => setStep((s) => s - 1)}>Back</Button>}
+            {isDraft && id && <DiscardDraft id={id} />}
+          </div>
+          <div className="flex flex-wrap gap-2">
             {step !== DOCS && (step < PAY || !isDraft) && (
               <Button type="button" variant="outline" disabled={saving} onClick={() => startSave(async () => { await save(false); })}>{isDraft ? "Save draft" : "Save changes"}</Button>
             )}
@@ -324,9 +334,6 @@ export function ApplicationForm({
             )}
           </div>
         </div>
-        {step === PAY && isDraft && !!docs?.missing.length && (
-          <p className="mt-2 text-right text-caption text-slate-body">Not uploaded yet: {docs.missing.join(", ")}. You can add them later from the case.</p>
-        )}
       </form>
 
       {addNew.dialog}

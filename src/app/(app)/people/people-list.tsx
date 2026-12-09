@@ -73,12 +73,12 @@ export async function PeopleList({ as, searchParams }: { as: "patient" | "applic
         pageSize={data.pageSize}
         columns={[
           { id: "person", header: as === "patient" ? "Patient" : "Applicant", sortKey: "name", hideable: false },
-          { id: "gender", header: "Gender", sortKey: "gender", hideable: false },
+          { id: "gender", header: "Gender", sortKey: "gender", hideable: false, phoneHidden: true },
           { id: "age", header: mm ? "Age band" : "Age", align: "right" as const, sortKey: "age", hideable: false },
           ...(mm ? [] : [{ id: "area", header: "Area", sortKey: "area", hideable: false }, { id: "mobile", header: "Mobile no.", hideable: false }]),
           { id: "cases", header: "Cases", align: "right" as const, sortKey: "cases", hideable: false },
           { id: "total", header: "Aid received", align: "right" as const, sortKey: "paid", hideable: false },
-          { id: "last", header: "Last case", sortKey: "last", hideable: false },
+          { id: "last", header: "Last case", sortKey: "last", hideable: false, phoneHidden: true },
         ]}
         rows={data.rows.map((r) => ({
           id: r.person.id,

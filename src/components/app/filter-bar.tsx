@@ -54,7 +54,7 @@ export function FilterBar({ filters, presets }: { filters: Filter[]; presets?: {
           const value = params.get(f.name) ?? "";
           if (f.type === "search") {
             return (
-              <div key={f.name} className="flex min-w-0 grow-[2] basis-60 flex-col gap-1.5 max-md:basis-full">
+              <div key={f.name} className="flex min-w-0 grow-[2] basis-80 flex-col gap-1.5 max-md:basis-full">
                 <label htmlFor={id} className="text-caption font-bold text-navy-900">Search</label>
                 <div className="relative">
                   <Search aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-body" />

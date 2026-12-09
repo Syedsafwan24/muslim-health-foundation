@@ -8,8 +8,8 @@ import { getPerson } from "@/lib/db/queries/people";
 import { masterOptions } from "@/lib/db/queries/admin";
 import { fmtDate } from "@/lib/fy";
 import { formatINR } from "@/lib/money";
-import { GENDER, ID_TYPE, MARITAL, spouseLabel } from "@/lib/labels";
-import { AliasChip, Field, MoneyText, PageHeader, Pill, SheetPanel, StatCard, StatusBadge } from "@/components/app/bits";
+import { GENDER, ID_TYPE, maritalLabel, spouseLabel } from "@/lib/labels";
+import { AliasChip, Field, MoneyText, PageHeader, Pill, SheetPanel, StatCard, StatusBadge, Tel } from "@/components/app/bits";
 import { PersonTools } from "./person-tools";
 import { DeleteButton } from "@/components/app/delete-button";
 
@@ -81,17 +81,17 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
         <SheetPanel title="Identity" rule={p.isRedacted ? "redacted" : "info"}>
           {p.isRedacted ? (
             <div className="space-y-2 text-body">
-              <p>{[p.gender && GENDER[p.gender], p.ageBand, MARITAL[p.maritalStatus]].filter(Boolean).join(" · ")}</p>
+              <p>{[p.gender && GENDER[p.gender], p.ageBand, maritalLabel(p.maritalStatus, p.gender)].filter(Boolean).join(" · ")}</p>
               <p className="flex items-center gap-1.5 text-label text-redacted"><EyeOff aria-hidden className="size-3.5" /> Identity hidden</p>
             </div>
           ) : (
             <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
               <Field label="Father name">{p.fatherName}</Field>
               <Field label={spouseLabel(p.gender)}>{p.husbandName}</Field>
-              <Field label="Marital status">{MARITAL[p.maritalStatus]}</Field>
+              <Field label="Marital status">{maritalLabel(p.maritalStatus, p.gender)}</Field>
               <Field label="Age · gender">{[p.age != null ? `${p.age} years` : null, p.gender && GENDER[p.gender]].filter(Boolean).join(" · ")}</Field>
               <Field label="Address">{[p.addressLine, p.areaName, p.city, p.pincode].filter(Boolean).join(", ")}</Field>
-              <Field label="Mobile no." mono>{[p.mobile, p.altMobile].filter(Boolean).join(" · ")}</Field>
+              <Field label="Mobile no." mono>{p.mobile || p.altMobile ? <span className="flex flex-wrap justify-end gap-x-3 sm:justify-start"><Tel value={p.mobile} /><Tel value={p.altMobile} /></span> : null}</Field>
               <Field label="Occupation">{p.occupation}</Field>
               <Field label="Religion">{p.religion}</Field>
               <Field label="ID">{p.idType !== "NONE" ? `${ID_TYPE[p.idType]} ending ${p.idNumberLast4 ?? "—"}` : null}</Field>

@@ -29,6 +29,10 @@ export type FundSummary = {
   fyInflowPaise: bigint;
   fyOutflowPaise: bigint;
   fyExpensePaise: bigint;
+  /** All years: these with the opening balance make up the balance. */
+  allInPaise: bigint;
+  allOutPaise: bigint;
+  allExpensePaise: bigint;
   committedPaise: bigint;
   /** 0–100: share of the pool already paid out or committed to approved cases. */
   committedPct: number;
@@ -72,6 +76,9 @@ export async function listFunds(ctx: ViewContext, opts: { includeInactive?: bool
         fyInflowPaise: fyIn,
         fyOutflowPaise: outflow._sum.amountPaise ?? 0n,
         fyExpensePaise: expense._sum.amountPaise ?? 0n,
+        allInPaise: allIn._sum.amountPaise ?? 0n,
+        allOutPaise: allOut._sum.amountPaise ?? 0n,
+        allExpensePaise: allExp._sum.amountPaise ?? 0n,
         committedPaise: fundCommitted,
         committedPct: pool > 0n ? Math.min(100, Number((used * 100n) / pool)) : 0,
         low: balance < fyIn / 10n,

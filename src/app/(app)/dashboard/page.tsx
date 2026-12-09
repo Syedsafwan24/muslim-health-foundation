@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
-import { Activity, Banknote, Clock, FilePen, FileWarning, Hourglass, HandCoins, Plus, UserRound } from "lucide-react";
+import { Activity, Banknote, ChevronRight, Clock, FilePen, FileWarning, Hourglass, HandCoins, Plus, UserRound } from "lucide-react";
 import { getViewContext } from "@/lib/auth/context";
 import { can } from "@/lib/auth/permissions";
 import { getDashboard } from "@/lib/db/queries/analytics";
@@ -33,13 +33,13 @@ export default async function DashboardPage() {
   const today = new Intl.DateTimeFormat("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: IST }).format(new Date());
   const change = s.disbursed.prev > 0n ? Math.round((Number(s.disbursed.cur - s.disbursed.prev) / Number(s.disbursed.prev)) * 100) : null;
 
-  const tiles: { label: string; value: string; note: string; href?: string; icon: LucideIcon; tone: keyof typeof TONES }[] = [
-    ...(s.donations ? [{ label: "Donations received", value: formatINR(s.donations.cur), note: `${formatINRCompact(s.donations.prev)} last yr`, href: "/donations", icon: HandCoins, tone: "approved" as const }] : []),
-    { label: "Pending decision", value: d.attention.pending.toLocaleString("en-IN"), note: "to decide", href: "/applications?status=COMMITTEE_REVIEW", icon: Hourglass, tone: "pending" },
-    { label: "Approved, not paid", value: d.attention.toPay.toLocaleString("en-IN"), note: d.owedPaise != null ? `${formatINRCompact(d.owedPaise)} to pay` : "cases waiting", href: "/applications?status=APPROVED,PARTIALLY_APPROVED,PAYMENT_PENDING", icon: Banknote, tone: "info" },
-    { label: "Unfinished drafts", value: d.attention.drafts.toLocaleString("en-IN"), note: "not finished", href: "/applications?status=DRAFT", icon: FilePen, tone: "redacted" },
-    { label: "Missing documents", value: d.attention.missingDocs.toLocaleString("en-IN"), note: "papers missing", href: "/applications?pendingDocs=1", icon: FileWarning, tone: "rejected" },
-    ...(can(ctx, "payments.read") ? [{ label: "Cheques not cleared", value: d.attention.unclearedCheques.toLocaleString("en-IN"), note: "after 30 days", href: "/payments?uncleared30=1", icon: Clock, tone: "redacted" as const }] : []),
+  const tiles: { label: string; value: string; note?: string; href?: string; icon: LucideIcon; tone: keyof typeof TONES }[] = [
+    ...(s.donations ? [{ label: "Donations received", value: formatINR(s.donations.cur), note: `${formatINRCompact(s.donations.prev)} last year`, href: "/donations", icon: HandCoins, tone: "approved" as const }] : []),
+    { label: "Pending decision", value: d.attention.pending.toLocaleString("en-IN"), href: "/applications?status=COMMITTEE_REVIEW", icon: Hourglass, tone: "pending" },
+    { label: "Approved, not paid", value: d.attention.toPay.toLocaleString("en-IN"), note: d.owedPaise != null ? `${formatINRCompact(d.owedPaise)} to pay` : undefined, href: "/applications?status=APPROVED,PARTIALLY_APPROVED,PAYMENT_PENDING", icon: Banknote, tone: "info" },
+    { label: "Unfinished drafts", value: d.attention.drafts.toLocaleString("en-IN"), href: "/applications?status=DRAFT", icon: FilePen, tone: "redacted" },
+    { label: "Missing documents", value: d.attention.missingDocs.toLocaleString("en-IN"), href: "/applications?pendingDocs=1", icon: FileWarning, tone: d.attention.missingDocs ? "rejected" : "approved" },
+    ...(can(ctx, "payments.read") ? [{ label: "Cheques not cleared", value: d.attention.unclearedCheques.toLocaleString("en-IN"), note: "older than 30 days", href: "/payments?uncleared30=1", icon: Clock, tone: d.attention.unclearedCheques ? "rejected" as const : "approved" as const }] : []),
   ];
 
   const maxPaid = Math.max(...d.paidByMonth.map((m) => m.paid), 0);
@@ -57,7 +57,7 @@ export default async function DashboardPage() {
       <div className="flex flex-wrap gap-6">
         <section aria-labelledby="hero" className={cn(card, "relative flex-[2_1_520px] overflow-hidden bg-navy-900 text-white")}>
           <MhfLogo inverse className="pointer-events-none absolute -top-10 -right-12 size-64 opacity-[0.07]" />
-          <div className="relative space-y-4">
+          <div className="relative flex h-full flex-col gap-4">
             <h2 id="hero" className="text-ui text-navy-200">Paid to patients · FY {ctx.fy}</h2>
             <div className="flex flex-wrap items-center gap-3">
               <span className="text-display tabular-nums">{formatINR(s.disbursed.cur)}</span>
@@ -70,7 +70,7 @@ export default async function DashboardPage() {
               <div><dt className="sr-only">People helped</dt><dd><span className="block text-h2 tabular-nums text-white">{s.helped.cur.toLocaleString("en-IN")}</span>people helped</dd></div>
               {d.owedPaise != null && <div><dt className="sr-only">Still to pay</dt><dd><span className="block text-h2 tabular-nums text-white">{formatINR(d.owedPaise)}</span>still to pay</dd></div>}
             </dl>
-            <div className="flex flex-wrap gap-3 pt-1">
+            <div className="mt-auto flex flex-wrap gap-3 pt-1">
               {can(ctx, "applications.write") && (
                 <Link href="/applications/new" className="inline-flex h-12 items-center gap-2 rounded-full bg-white px-5 text-ui font-semibold text-navy-900 hover:bg-navy-50">
                   <Plus aria-hidden className="size-5" /> New application
@@ -88,17 +88,15 @@ export default async function DashboardPage() {
         {funds && (
           <section aria-labelledby="funds" className={cn(card, "flex-[1_1_300px]")}>
             <h2 id="funds" className="text-h3 text-navy-900">Funds</h2>
-            <div className="mt-4 flex flex-wrap items-center gap-5">
+            <div className="mt-4 flex flex-wrap items-center gap-4">
               <FundRing funds={funds} total={inHand} />
-              <ul className="min-w-40 flex-1 space-y-3">
+              <ul className="min-w-40 flex-1 divide-y divide-paper">
                 {funds.map((f) => (
-                  <li key={f.id}>
-                    <span className="flex items-center gap-2 text-ui text-slate-body">
-                      <span aria-hidden className="size-2.5 rounded-full" style={{ background: f.color }} />
-                      {f.name}
-                      {f.low && <span className="rounded-full bg-rejected-bg px-2 text-caption font-medium text-rejected">Low</span>}
-                    </span>
-                    <span className="text-h3 tabular-nums text-navy-900">{formatINR(f.balancePaise)}</span>
+                  <li key={f.id} className="flex items-center gap-2 py-1.5 text-ui">
+                    <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: f.color }} />
+                    <span className="min-w-0 truncate text-slate-body">{f.name}</span>
+                    {f.low && <span className="rounded-full bg-rejected-bg px-2 text-caption font-bold text-rejected">Low</span>}
+                    <span className="ml-auto font-display font-bold whitespace-nowrap tabular-nums text-navy-900">{formatINR(f.balancePaise)}</span>
                   </li>
                 ))}
               </ul>
@@ -107,16 +105,17 @@ export default async function DashboardPage() {
         )}
       </div>
 
-      {/* Two per row on a phone; on wider screens as many as fit, never one stretched alone. */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(180px,1fr))] sm:gap-6">
+      {/* Two per row on a phone; full rows on wider screens (3 + 3, or 4 for a clerk), never one left alone. */}
+      <div className={cn("grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3", tiles.length === 4 && "xl:grid-cols-4")}>
         {tiles.map((t) => (
-          <Link key={t.label} href={t.href ?? "#"} className={cn(card, "flex flex-col gap-3 p-4 sm:p-6 transition-shadow hover:shadow-[0_18px_40px_-20px_rgba(27,42,91,0.4)]")}>
-            <span aria-hidden className={cn("grid size-12 place-items-center rounded-full", TONES[t.tone])}><t.icon className="size-5" /></span>
-            <span className="min-w-0">
-              <span className="block truncate text-h2 tabular-nums text-navy-900 sm:text-h1">{t.value}</span>
-              <span className="block text-ui text-slate-body">{t.label}</span>
+          <Link key={t.label} href={t.href ?? "#"} className={cn(card, "flex flex-col gap-1.5 p-4 transition-shadow hover:shadow-[0_18px_40px_-20px_rgba(27,42,91,0.4)] sm:px-5")}>
+            <span className="block font-display text-h2 font-extrabold tabular-nums text-navy-900 [overflow-wrap:anywhere] sm:text-[26px] sm:leading-[34px]">{t.value}</span>
+            <span className="flex items-center gap-2 text-ui text-slate-body">
+              <span aria-hidden className={cn("grid size-7 shrink-0 place-items-center rounded-full", TONES[t.tone])}><t.icon className="size-4" /></span>
+              {t.label}
+              <ChevronRight aria-hidden className="ml-auto size-4 shrink-0 text-navy-400" />
             </span>
-            <span className={cn("self-start whitespace-nowrap rounded-full px-2.5 py-0.5 text-caption sm:px-3 sm:text-label", TONES[t.tone])}>{t.note}</span>
+            {t.note && <span className={cn("mt-1 self-start whitespace-nowrap rounded-full px-2.5 py-0.5 text-caption font-bold", TONES[t.tone])}>{t.note}</span>}
           </Link>
         ))}
       </div>
@@ -163,14 +162,19 @@ export default async function DashboardPage() {
                 {d.waiting.map((w) => (
                   <li key={w.id}>
                     <Link href={`/applications/${w.id}`} className="flex min-h-16 items-center gap-4 rounded-xl py-2 hover:bg-paper">
-                      <span aria-hidden className="flex size-13 shrink-0 flex-col items-center justify-center rounded-2xl bg-info-bg text-info">
+                      <span title="Date approved" className="flex size-13 shrink-0 flex-col items-center justify-center rounded-2xl bg-info-bg text-info">
                         <span className="text-h3 leading-none tabular-nums">{dayOf(w.since)}</span>
                         <span className="text-caption font-medium">{monthOf(w.since)}</span>
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-ui font-semibold text-navy-900">{w.hospitalName ?? "Hospital not set"}</span>
-                        <span className="block text-label text-slate-body"><span className="font-mono">{w.caseNo}</span> · {formatINR(w.duePaise)} due</span>
+                        <span className="block text-ui font-semibold text-navy-900">{w.hospitalName ?? "Hospital not set"}</span>
+                        <span className="block text-label break-words text-slate-body">Case <span className="font-mono">{w.caseNo}</span></span>
                       </span>
+                      <span className="shrink-0 text-right">
+                        <span className="block font-display text-ui font-bold whitespace-nowrap tabular-nums text-navy-900">{formatINR(w.duePaise)}</span>
+                        <span className="block text-caption text-slate-body">to pay</span>
+                      </span>
+                      <ChevronRight aria-hidden className="size-4 shrink-0 text-navy-400" />
                     </Link>
                   </li>
                 ))}
@@ -200,7 +204,7 @@ export default async function DashboardPage() {
                       <span className={cn("block truncate text-ui font-semibold", c.patient.isRedacted ? "font-mono text-redacted" : "text-navy-900")}>{c.patient.displayName}</span>
                       <span className="flex min-w-0 text-label text-slate-body">
                         <span className="shrink-0 font-mono">{c.caseNo}</span>
-                        <span className="truncate max-sm:hidden">{c.diseaseName && ` · ${c.diseaseName}`}{c.hospitalName && ` · ${c.hospitalName}`}</span>
+                        <span className="truncate pl-1 max-sm:hidden">{c.diseaseName && `· ${c.diseaseName} `}{c.hospitalName && `· ${c.hospitalName}`}</span>
                       </span>
                     </span>
                     <span className="flex shrink-0 flex-col items-end gap-1">
@@ -267,6 +271,6 @@ function FundRing({ funds, total }: { funds: { id: string; name: string; balance
 }
 
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
-const monthLabel = (ym: string) => new Intl.DateTimeFormat("en-IN", { month: "short", timeZone: "UTC" }).format(new Date(`${ym}-01T00:00:00Z`));
+const monthLabel = (ym: string) => new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" }).format(new Date(`${ym}-01T00:00:00Z`));
 const dayOf = (d: Date) => new Intl.DateTimeFormat("en-IN", { day: "2-digit", timeZone: IST }).format(d);
-const monthOf = (d: Date) => new Intl.DateTimeFormat("en-IN", { month: "short", timeZone: IST }).format(d);
+const monthOf = (d: Date) => new Intl.DateTimeFormat("en-US", { month: "short", timeZone: IST }).format(d);

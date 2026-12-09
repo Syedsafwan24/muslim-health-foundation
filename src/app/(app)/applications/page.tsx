@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ClipboardList, Plus, Check, Clock, FileText, IndianRupee } from "lucide-react";
+import { ClipboardList, Plus, Check, Clock, FileText, FilePen, IndianRupee } from "lucide-react";
 import { requirePage } from "@/lib/auth/context";
 import { can } from "@/lib/auth/permissions";
 import { listApplications } from "@/lib/db/queries/applications";
@@ -9,7 +9,8 @@ import { masterOptions } from "@/lib/db/queries/admin";
 import { readParams, type SearchParams } from "@/lib/params";
 import { fmtDate } from "@/lib/fy";
 import { formatINR } from "@/lib/money";
-import { AMOUNT_BANDS, GENDER, options } from "@/lib/labels";
+import { AMOUNT_BANDS, GENDER, count, options } from "@/lib/labels";
+import { RowActions } from "./row-actions";
 import { AliasChip, EmptyState, MoneyText, PageHeader, Pill, StatCard, StatusBadge } from "@/components/app/bits";
 import { ExportButton } from "@/components/app/export-button";
 import { CaseNo } from "@/components/app/inputs";
@@ -29,6 +30,9 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
   ]);
   const filtered = ["q", "status", "hospital", "disease", "category", "gender", "amount", "from", "to"].some((k) => p.str(k));
   const canCreate = can(ctx, "applications.write") && !ctx.meetingMode;
+  // A Delete button on each row: drafts for anyone who enters cases, recorded cases for the super admin.
+  const canDeleteCase = can(ctx, "records.delete") && !ctx.meetingMode;
+  const canDelete = canCreate || canDeleteCase;
 
   return (
     <>
@@ -45,11 +49,18 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
         </>}
       />
       <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <StatCard icon={FileText} label={`Cases · ${data.totals.patients.toLocaleString("en-IN")} patients`} value={data.total.toLocaleString("en-IN")} />
+        <StatCard icon={FileText} label={`${data.total === 1 ? "Case" : "Cases"} · ${count(data.totals.patients, "patient")}`} value={data.total.toLocaleString("en-IN")} />
         <StatCard icon={Check} label="Approved" value={formatINR(data.totals.approved)} rule="info" />
         <StatCard icon={IndianRupee} label="Paid" value={formatINR(data.totals.paid)} rule="approved" />
         <StatCard icon={Clock} label="Approved, not paid yet" value={data.totals.notPaidYet.toLocaleString("en-IN")} rule="pending" />
       </div>
+      {canCreate && data.totals.drafts > 0 && p.str("status") !== "DRAFT" && (
+        <div role="status" className="mb-[22px] flex flex-wrap items-center gap-x-4 gap-y-2 rounded-sheet bg-redacted-bg px-5 py-3 text-ui text-navy-900">
+          <FilePen aria-hidden className="size-5 text-redacted" />
+          <span className="min-w-0 flex-1 basis-[calc(100%-2.5rem)] sm:basis-0"><strong>{count(data.totals.drafts, "entry", "entries")}</strong> {data.totals.drafts === 1 ? "is" : "are"} not finished yet. Finish or delete {data.totals.drafts === 1 ? "it" : "them"}.</span>
+          <Button asChild variant="outline" size="sm"><Link href="/applications?status=DRAFT">Show unfinished entries</Link></Button>
+        </div>
+      )}
       <FilterBar
         filters={[
           { name: "q", label: "Search", type: "search", placeholder: ctx.meetingMode ? "Case number or person code" : "Case number, name, mobile or person code" },
@@ -72,13 +83,12 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
           { id: "caseNo", header: "Case no", sortKey: "caseNo", hideable: false },
           { id: "date", header: "Date", sortKey: "date", hideable: false },
           { id: "patient", header: "Patient", sortKey: "patient", hideable: false },
-          { id: "gender", header: "Gender", sortKey: "gender", hideable: false },
-          { id: "age", header: "Age", align: "right", sortKey: "age", hideable: false },
           { id: "disease", header: "Major problem", sortKey: "disease", hideable: false },
           { id: "hospital", header: "Hospital", sortKey: "hospital", hideable: false },
-          { id: "approved", header: "Approved (INR)", align: "right", sortKey: "approved", hideable: false },
-          { id: "paid", header: "Paid", align: "right", hideable: false },
+          { id: "approved", header: "Approved", align: "right", sortKey: "approved", hideable: false },
+          { id: "paid", header: "Paid", align: "right", hideable: false, phoneHidden: true },
           { id: "status", header: "Status", sortKey: "status", hideable: false },
+          ...(canDelete ? [{ id: "actions", header: "Actions", hideable: false, className: "w-px whitespace-nowrap", phoneOptional: true }] : []),
         ]}
         rows={data.rows.map((a) => ({
           id: a.id,
@@ -89,13 +99,14 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
             patient: a.patient.isRedacted ? (
               <AliasChip code={a.patient.personCode} />
             ) : (
-              <span className="flex items-center gap-2">
-                {a.patient.displayName}
-                {a.watchFlag && <Pill tone="pending">Watch</Pill>}
+              <span className="flex flex-col max-md:items-end">
+                <span className="flex items-center gap-2 font-semibold text-navy-900">
+                  {a.patient.displayName}
+                  {a.watchFlag && <Pill tone="pending">Watch</Pill>}
+                </span>
+                <span className="text-caption text-slate-body">{[a.gender && GENDER[a.gender], a.age != null && `${a.age} yrs`].filter(Boolean).join(" · ")}</span>
               </span>
             ),
-            gender: a.gender ? GENDER[a.gender] : "—",
-            age: a.age ?? "—",
             disease: a.diseaseName ?? "—",
             hospital: a.hospitalName ?? "—",
             approved: <MoneyText paise={a.approvedPaise} />,
@@ -105,9 +116,10 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
                 <StatusBadge status={a.status} />
               </span>
             ),
+            ...((a.status === "DRAFT" ? canCreate : canDeleteCase) ? { actions: <RowActions id={a.id} caseNo={a.caseNo} draft={a.status === "DRAFT"} /> } : {}),
           },
         }))}
-        footer={<>{data.total.toLocaleString("en-IN")} cases · {formatINR(data.totals.approved)} approved · {formatINR(data.totals.paid)} paid</>}
+        footer={<>{count(data.total, "case")} · {formatINR(data.totals.approved)} approved · {formatINR(data.totals.paid)} paid</>}
         empty={
           <EmptyState icon={ClipboardList} action={canCreate && !filtered ? <Button asChild><Link href="/applications/new">New application</Link></Button> : undefined}>
             {filtered ? "No cases match these filters. Clear a filter to see more." : "No cases yet this year. Record the first application."}

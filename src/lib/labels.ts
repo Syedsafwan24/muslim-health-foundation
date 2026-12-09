@@ -11,6 +11,9 @@ export const GENDER: Record<Gender, string> = { MALE: "Male", FEMALE: "Female", 
 export const MARITAL: Record<MaritalStatus, string> = {
   MARRIED: "Married", UNMARRIED: "Unmarried", WIDOW: "Widow", WIDOWER: "Widower", DIVORCED: "Divorced", UNKNOWN: "Not recorded",
 };
+/** Widow/widower follows the person's gender, whichever of the two was picked. */
+export const maritalLabel = (m: MaritalStatus, g?: Gender | null) =>
+  (m === "WIDOW" || m === "WIDOWER") && g ? (g === "MALE" ? "Widower" : g === "FEMALE" ? "Widow" : MARITAL[m]) : MARITAL[m];
 
 export const RELATION: Record<PatientRelation, string> = {
   SELF: "Self", SPOUSE: "Spouse", SON: "Son", DAUGHTER: "Daughter", FATHER: "Father", MOTHER: "Mother",
@@ -117,3 +120,6 @@ export const CASE_DOCUMENTS = [
   { type: "HOSPITAL_LETTER", label: "Hospital letter", hint: "Letter or estimate from the hospital" },
   { type: "HOSPITAL_BILL", label: "Hospital bill or receipt", hint: "Bill or receipt from the hospital" },
 ] as const satisfies readonly { type: AttachmentType; label: string; hint: string }[];
+
+/** "1 case", "3 cases", "1,200 patients". */
+export const count = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString("en-IN")} ${n === 1 ? one : many}`;

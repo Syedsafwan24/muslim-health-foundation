@@ -19,7 +19,7 @@ export default async function NewApplicationPage() {
     return (
       <>
         <PageHeader title="New application" back={{ href: "/applications", label: "Applications" }} />
-        <EmptyState icon={EyeOff}>Identities are hidden right now, so new applications cannot be entered. Ask the super admin to turn meeting mode off.</EmptyState>
+        <EmptyState icon={EyeOff}>Identities are hidden right now, so new applications cannot be entered. Ask the super admin to turn off Hide names.</EmptyState>
       </>
     );
   }

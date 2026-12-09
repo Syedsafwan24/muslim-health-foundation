@@ -6,7 +6,7 @@ import type { PaymentStatus } from "@prisma/client";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
-import { Check, Download, Eye, EyeOff, Lock, MoreHorizontal, Upload, Printer } from "lucide-react";
+import { Check, Download, Eye, EyeOff, Lock, MoreHorizontal, Upload, Printer, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -262,12 +262,13 @@ export function DocumentSlots({ applicationId, files, maxMb, canUpload, canVerif
   const others = files.filter((f) => !CASE_DOCUMENTS.some((d) => d.type === f.type) && !(signed && f.type === SIGNED_COPY.type));
   return (
     <div className="space-y-3">
+      {(canUpload || signed?.canUpload) && <p className="text-ui text-slate-body">Photo or PDF, up to {maxMb} MB each. Location data is removed from photos.</p>}
       <ol className="space-y-3">
         {CASE_DOCUMENTS.map((d, i) => (
-          <Slot key={d.type} n={i + 1} doc={d} applicationId={applicationId} files={files.filter((f) => f.type === d.type)} maxMb={maxMb} canUpload={canUpload} canVerify={canVerify} canDelete={canDelete} />
+          <Slot key={d.type} n={i + 1} doc={d} applicationId={applicationId} files={files.filter((f) => f.type === d.type)} canUpload={canUpload} canVerify={canVerify} canDelete={canDelete} />
         ))}
         {signed && (
-          <Slot n={CASE_DOCUMENTS.length + 1} doc={SIGNED_COPY} applicationId={applicationId} files={files.filter((f) => f.type === SIGNED_COPY.type)} maxMb={maxMb} canUpload={signed.canUpload} canVerify={canVerify} canDelete={canDelete} />
+          <Slot n={CASE_DOCUMENTS.length + 1} doc={SIGNED_COPY} applicationId={applicationId} files={files.filter((f) => f.type === SIGNED_COPY.type)} canUpload={signed.canUpload} canVerify={canVerify} canDelete={canDelete} />
         )}
       </ol>
       {others.length > 0 && (
@@ -287,12 +288,11 @@ export function DocumentSlots({ applicationId, files, maxMb, canUpload, canVerif
   );
 }
 
-function Slot({ n, doc, applicationId, files, maxMb, canUpload, canVerify, canDelete }: {
+function Slot({ n, doc, applicationId, files, canUpload, canVerify, canDelete }: {
   n: number;
   doc: (typeof CASE_DOCUMENTS)[number] | typeof SIGNED_COPY;
   applicationId: string;
   files: SlotFile[];
-  maxMb: number;
   canUpload: boolean;
   canVerify: boolean;
   canDelete: boolean;
@@ -355,7 +355,6 @@ function Slot({ n, doc, applicationId, files, maxMb, canUpload, canVerify, canDe
           </>
         )}
       </div>
-      {canUpload && !done && <p className="basis-full text-caption text-slate-body">Photo or PDF, up to {maxMb} MB. Location data is removed from photos.</p>}
     </li>
   );
 }
@@ -367,8 +366,10 @@ export function DraftActions({ id }: { id: string }) {
   return (
     <div className="space-y-3">
       <p className="text-ui text-slate-body">This entry is not finished. Complete the form and save the case.</p>
-      <Button asChild><a href={`/applications/${id}/edit`}>Continue entry</a></Button>
-      <DiscardDraft id={id} />
+      <div className="flex flex-wrap gap-3">
+        <Button asChild><a href={`/applications/${id}/edit`}>Continue entry</a></Button>
+        <DiscardDraft id={id} />
+      </div>
     </div>
   );
 }
@@ -518,25 +519,32 @@ export function PaymentRowActions({ id, voucherNo, status, canManage, receipt = 
   );
 }
 
-function DiscardDraft({ id }: { id: string }) {
+/** Deletes an unfinished entry (hidden, not erased; the audit log keeps it). `inList` = a row button on the list. */
+export function DiscardDraft({ id, inList = false }: { id: string; inList?: boolean }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [pending, start] = useTransition();
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild><Button variant="ghost" className="mt-3 text-rejected">Discard draft</Button></DialogTrigger>
+      <DialogTrigger asChild>
+        {inList
+          ? <Button variant="outline" size="sm" className="text-rejected"><Trash2 aria-hidden /> Delete</Button>
+          : <Button variant="outline" className="text-rejected"><Trash2 aria-hidden /> Delete draft</Button>}
+      </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Discard this draft?</DialogTitle>
-          <DialogDescription>The draft is removed from the list. People registered on it stay in the registry. The discard is recorded.</DialogDescription>
+          <DialogTitle>Delete this draft?</DialogTitle>
+          <DialogDescription>The unfinished entry is removed from the list. People registered on it stay in the registry. The activity log keeps a record.</DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button variant="outline" onClick={() => setOpen(false)}>Keep draft</Button>
           <Button variant="destructive" disabled={pending} onClick={() => start(async () => {
             const r = await deleteDraft({ id });
-            if (r.ok) { toast.success("Draft discarded"); router.push("/applications"); }
-            else toast.error(r.error);
-          })}>Discard draft</Button>
+            if (!r.ok) return void toast.error(r.error);
+            toast.success("Draft deleted");
+            setOpen(false);
+            if (inList) router.refresh(); else router.push("/applications");
+          })}>{pending ? "Deleting…" : "Delete draft"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

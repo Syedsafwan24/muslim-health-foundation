@@ -39,7 +39,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Sea
       </div>
       <FilterBar
         filters={[
-          { name: "q", label: "Search", type: "search", placeholder: "Voucher, cheque no., UTR or case number" },
+          { name: "q", label: "Search", type: "search", placeholder: "Voucher, cheque no. or case no." },
           { name: "status", label: "Status", type: "select", options: options(PAYMENT_STATUS) },
           { name: "hospital", label: "Hospital", type: "select", options: m.hospitals.map((h) => ({ value: h.id, label: h.label })) },
           { name: "amount", label: "Amount", type: "select", options: Object.entries(AMOUNT_BANDS).map(([value, b]) => ({ value, label: b.label })) },

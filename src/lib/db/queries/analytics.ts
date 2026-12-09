@@ -6,7 +6,7 @@ import { fyBounds, previousFy } from "@/lib/fy/db";
 import { personRef, type ViewContext } from "@/lib/redact";
 import { PAYABLE } from "@/lib/applications/transitions";
 import { can } from "@/lib/auth/permissions";
-import { LIVE_PAYMENT, paidByApplication } from "./shared";
+import { LIVE_PAYMENT, paidByApplication, approvedOnly } from "./shared";
 import { listFunds } from "./funds";
 import { attentionCounts } from "./applications";
 
@@ -140,7 +140,7 @@ export async function getDashboard(ctx: ViewContext) {
     // Paid per month of the FY so far, for every role that sees the dashboard.
     paidByMonth: flow.map((m) => ({ month: m.month, paid: m.disbursed })),
     recentCases: recentCases.map((a) => ({
-      id: a.id, caseNo: a.caseNo, status: a.status, approvedPaise: a.approvedAmountPaise,
+      id: a.id, caseNo: a.caseNo, status: a.status, approvedPaise: approvedOnly(a.status, a.approvedAmountPaise),
       patient: personRef(a.patient, ctx), hospitalName: a.hospital?.name ?? null, diseaseName: a.disease?.name ?? null,
     })),
     waiting: waiting.map((w) => ({

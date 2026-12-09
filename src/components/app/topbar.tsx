@@ -44,9 +44,9 @@ export function Topbar({
   }, []);
 
   return (
-    <header className="z-30 mb-4 flex items-center gap-2 sm:gap-3 xl:absolute xl:top-[22px] xl:right-8 xl:mb-0" data-print-hide>
+    <header className="z-30 mb-4 flex items-center gap-1.5 sm:gap-3 xl:absolute xl:top-[22px] xl:right-8 xl:mb-0" data-print-hide>
       {/* Wide screens collapse the sidebar from its edge rail (or Ctrl+B); phones and tablets need the button. */}
-      <button type="button" onClick={toggleSidebar} aria-label="Menu" className="grid size-12 shrink-0 place-items-center rounded-full bg-sheet text-navy-900 shadow-control hover:bg-navy-50 xl:hidden">
+      <button type="button" onClick={toggleSidebar} aria-label="Menu" className="grid size-11 shrink-0 place-items-center rounded-full bg-sheet text-navy-900 shadow-control hover:bg-navy-50 sm:size-12 xl:hidden">
         <Menu aria-hidden className="size-5" />
       </button>
       <label className="sr-only" htmlFor="fy-select">Fiscal year</label>
@@ -55,21 +55,21 @@ export function Topbar({
         value={fy}
         disabled={pending}
         onChange={(e) => start(async () => { await setFiscalYear(e.target.value); router.refresh(); })}
-        className="h-12 w-auto rounded-full border-0 bg-sheet px-4 font-bold tabular-nums shadow-control xl:order-2"
+        className="h-11 w-auto rounded-full border-0 bg-sheet px-3 font-bold sm:h-12 sm:px-4 tabular-nums shadow-control xl:order-2"
         options={years.map((y) => ({ value: y, label: `FY ${y}` }))}
       />
 
-      <button type="button" onClick={() => setPaletteOpen(true)} title="Search (Ctrl K)" className="ml-auto flex h-12 w-12 shrink-0 items-center justify-center gap-2.5 rounded-full bg-sheet text-left text-ui text-slate-body shadow-control hover:text-navy-900 sm:ml-0 sm:w-auto sm:max-w-md sm:flex-1 sm:justify-start sm:px-[18px] xl:order-1 xl:w-[300px] xl:flex-none">
+      <button type="button" onClick={() => setPaletteOpen(true)} title="Search (Ctrl K)" className="ml-auto flex size-11 shrink-0 items-center justify-center gap-2.5 rounded-full bg-sheet text-left text-ui text-slate-body shadow-control hover:text-navy-900 sm:ml-0 sm:h-12 sm:w-auto sm:max-w-md sm:flex-1 sm:justify-start sm:px-[18px] xl:order-1 xl:w-[300px] xl:flex-none">
         <Search aria-hidden className="size-[18px] shrink-0" />
         <span className="truncate max-sm:sr-only">Search cases or people</span>
       </button>
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
 
-      <div className="flex shrink-0 items-center gap-2 sm:ml-auto sm:gap-3 xl:order-3 xl:ml-0">
+      <div className="flex shrink-0 items-center gap-1.5 sm:ml-auto sm:gap-3 xl:order-3 xl:ml-0">
         {canToggleMeetingMode && (
-          <label className={cn("flex h-12 items-center gap-2 rounded-full px-2 text-label font-bold shadow-control sm:px-4", globalMeetingMode ? "bg-redacted-bg text-redacted" : "bg-sheet text-slate-body")}>
+          <label className={cn("flex h-11 items-center gap-1.5 rounded-full px-2 text-label sm:h-12 sm:gap-2 font-bold shadow-control sm:px-4", globalMeetingMode ? "bg-redacted-bg text-redacted" : "bg-sheet text-slate-body")}>
             <EyeOff aria-hidden className="size-4" />
-            <span className="hidden md:inline">Meeting mode</span>
+            <span className="hidden md:inline">Hide names</span>
             <Switch
               checked={globalMeetingMode}
               disabled={pending}
@@ -77,7 +77,7 @@ export function Topbar({
               onCheckedChange={(on) =>
                 start(async () => {
                   const r = await setMeetingMode({ on });
-                  if (r.ok) toast.success(on ? "Identities hidden for everyone" : "Meeting mode turned off");
+                  if (r.ok) toast.success(on ? "Names hidden for everyone" : "Names shown again");
                   else toast.error(r.error);
                   router.refresh();
                 })
@@ -87,7 +87,7 @@ export function Topbar({
         )}
         <Popover>
           <PopoverTrigger asChild>
-            <button type="button" className="relative grid size-12 place-items-center rounded-full bg-sheet text-navy-900 shadow-control hover:bg-navy-50" aria-label={`Notifications: ${total}`}>
+            <button type="button" className="relative grid size-11 place-items-center rounded-full bg-sheet sm:size-12 text-navy-900 shadow-control hover:bg-navy-50" aria-label={`Notifications: ${total}`}>
               <Bell aria-hidden className="size-5" />
               {total > 0 && <span className="absolute -top-0.5 -right-0.5 min-w-5 rounded-full bg-rejected px-1 text-center font-display text-[12px] leading-5 font-bold text-white tabular-nums">{total > 99 ? "99+" : total}</span>}
             </button>
@@ -125,7 +125,7 @@ export function MeetingModeBanner({ reason }: { reason: "global" | "account" | "
     );
   }
   const text = {
-    global: "Identities are hidden for everyone — meeting mode is on.",
+    global: "Names are hidden for everyone (Hide names is on).",
     account: "Identities are always hidden for this account.",
     present: "Identities are hidden in the present view.",
   }[reason];

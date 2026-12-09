@@ -62,7 +62,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Sea
       )}
       <FilterBar
         filters={[
-          { name: "q", label: "Search", type: "search", placeholder: "Voucher, description, paid to or reference" },
+          { name: "q", label: "Search", type: "search", placeholder: "Voucher, description or paid to" },
           { name: "category", label: "Category", type: "select", options: options(EXPENSE_CATEGORY) },
           ...(funds.length > 1 ? [{ name: "fund", label: "Fund", type: "select" as const, options: funds.map((x) => ({ value: x.id, label: x.name })) }] : []),
           { name: "mode", label: "Mode", type: "select", options: options(PAYMENT_MODE) },
@@ -100,7 +100,11 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Sea
           },
         }))}
         footer={<>{data.total.toLocaleString("en-IN")} expenses · {formatINR(s.spentPaise)} spent</>}
-        empty={<EmptyState icon={Receipt}>No expenses match. Clear the filters, or record the first expense.</EmptyState>}
+        empty={
+          ["q", "category", "fund", "mode", "amount", "from", "to"].some((k) => p.str(k))
+            ? <EmptyState icon={Receipt}>No expenses match these filters. Clear a filter to see more.</EmptyState>
+            : <EmptyState icon={Receipt} action={can(ctx, "expenses.write") && funds.length > 0 ? <ExpenseDialog funds={funds.map((x) => ({ id: x.id, name: x.name }))} /> : undefined}>No expenses recorded{f.fy ? ` for FY ${f.fy}` : ""} yet.</EmptyState>
+        }
       />
     </>
   );

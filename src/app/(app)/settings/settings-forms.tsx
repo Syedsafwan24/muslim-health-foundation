@@ -58,7 +58,7 @@ export function GlobalSwitch({ on, readOnly }: { on: boolean; readOnly: boolean 
   const { pending, run } = useRun();
   return (
     <Switch checked={on} disabled={readOnly || pending} aria-label="Hide identities for everyone"
-      onCheckedChange={(v) => run(() => setMeetingMode({ on: v }), v ? "Identities hidden for everyone" : "Meeting mode turned off")} />
+      onCheckedChange={(v) => run(() => setMeetingMode({ on: v }), v ? "Names hidden for everyone" : "Names shown again")} />
   );
 }
 

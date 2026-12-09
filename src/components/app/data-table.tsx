@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 // has already happened) and passed in as React nodes; this component owns only presentation:
 // URL-synced sort and page, sticky header, column visibility, stacked rows under 768px.
 
-export type Column = { id: string; header: string; align?: "right"; sortKey?: string; sortable?: boolean; hideable?: boolean; className?: string; hiddenByDefault?: boolean };
+export type Column = { id: string; header: string; align?: "right"; sortKey?: string; sortable?: boolean; hideable?: boolean; className?: string; hiddenByDefault?: boolean; /** Phone cards skip this row when the cell is empty. */ phoneOptional?: boolean; /** Not shown on phone cards. */ phoneHidden?: boolean };
 const Selection = createContext<{ ids: string[]; clear: () => void }>({ ids: [], clear: () => {} });
 /** The ticked rows, for the bulk bar rendered inside a DataTable. */
 export const useSelection = () => useContext(Selection);
@@ -155,7 +155,7 @@ export function DataTable({
                     onClick={(e) => open(r.original, e)}
                     onKeyDown={(e) => e.key === "Enter" && open(r.original, e)}
                     className={cn(
-                      "h-11 [&+tr>td]:border-t [&+tr>td]:border-paper",
+                      "group/row h-11 [&+tr>td]:border-t [&+tr>td]:border-paper",
                       r.original.href && "cursor-pointer hover:bg-navy-50 focus-visible:bg-navy-50",
                       r.original.tone === "muted" && "text-slate-body",
                       r.original.tone === "alert" && "bg-rejected-bg/50",
@@ -183,8 +183,8 @@ export function DataTable({
           <ul className="divide-y divide-paper md:hidden">
             {sortedRows.map((r) => (
               <li key={r.id}>
-                <div role={r.href ? "link" : undefined} tabIndex={r.href ? 0 : undefined} onClick={(e) => open(r, e)} onKeyDown={(e) => e.key === "Enter" && open(r, e)} className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 px-2 py-4">
-                  {columns.filter((c) => visibility[c.id] !== false).map((c) => (
+                <div role={r.href ? "link" : undefined} tabIndex={r.href ? 0 : undefined} onClick={(e) => open(r, e)} onKeyDown={(e) => e.key === "Enter" && open(r, e)} className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 px-2 py-3">
+                  {columns.filter((c) => visibility[c.id] !== false && !c.phoneHidden && !(c.phoneOptional && r.cells[c.id] == null)).map((c) => (
                     <div key={c.id} className="contents">
                       <div className="text-caption text-slate-body">{c.header}</div>
                       <div className="flex min-w-0 justify-end text-right text-ui">{r.cells[c.id] ?? "—"}</div>

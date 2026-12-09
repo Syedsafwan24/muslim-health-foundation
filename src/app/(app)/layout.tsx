@@ -22,7 +22,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     {
       items: [
         { href: "/dashboard", label: "Dashboard", icon: "dashboard" },
-        can(ctx, "applications.read") && { href: "/applications", label: "Applications", icon: "applications", badge: counts.applicationsBadge },
+        can(ctx, "applications.read") && { href: "/applications", label: "Applications", icon: "applications", badge: counts.applicationsBadge, badgeLabel: counts.applicationsBadgeLabel },
         can(ctx, "people.read") && { href: "/patients", label: "Patients", icon: "patients" },
         can(ctx, "people.read") && { href: "/applicants", label: "Applicants", icon: "applicants" },
       ].filter(Boolean) as NavItem[],
@@ -30,7 +30,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     {
       label: "Money",
       items: [
-        can(ctx, "payments.read") && { href: "/payments", label: "Payments", icon: "payments", badge: counts.paymentsBadge },
+        can(ctx, "payments.read") && { href: "/payments", label: "Payments", icon: "payments", badge: counts.paymentsBadge, badgeLabel: counts.paymentsBadgeLabel },
         can(ctx, "donations.read") && { href: "/donations", label: "Donations", icon: "donations" },
         can(ctx, "expenses.read") && { href: "/expenses", label: "Expenses", icon: "expenses" },
         can(ctx, "funds.read") && { href: "/funds", label: "Funds", icon: "funds" },

@@ -17,9 +17,10 @@ export function LoginForm() {
         <TextInput id="password" name="password" type="password" autoComplete="current-password" required />
       </FormField>
       {state?.error && <p role="alert" className="rounded-control bg-rejected-bg px-3 py-2 text-ui text-rejected">{state.error}</p>}
-      <Button type="submit" className="h-10 w-full" disabled={pending}>
+      <Button type="submit" className="w-full" disabled={pending}>
         {pending ? "Signing in…" : "Sign in"}
       </Button>
+      <p className="text-center text-ui text-slate-body">Forgot your password? Ask the super admin to reset it.</p>
     </form>
   );
 }

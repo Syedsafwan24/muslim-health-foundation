@@ -28,7 +28,7 @@ export default async function DiseasesPage({ searchParams }: { searchParams: Sea
         meta={<>Patients, cases and amounts by disease for FY {ctx.fy}. Open a disease to see its cases. Categories are managed in Settings → Lists.</>}
         actions={can(ctx, "reports.export") && <ExportButton name="diseases" />}
       />
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <StatCard icon={Activity} label="Diseases" delta={`${rows.filter((d) => d.cases > 0).length} with cases this FY`} value={rows.length.toLocaleString("en-IN")} />
         <StatCard icon={FileText} label="Cases (FY)" value={totals.cases.toLocaleString("en-IN")} />
         <StatCard icon={UserRound} label="Patients (FY)" value={totals.patients.toLocaleString("en-IN")} />
@@ -54,12 +54,13 @@ export default async function DiseasesPage({ searchParams }: { searchParams: Sea
         columns={[
           { id: "name", header: "Disease", sortable: true, hideable: false },
           { id: "category", header: "Category", sortable: true, hideable: false },
-          { id: "patients", header: "Patients (FY)", align: "right", sortable: true, hideable: false },
+          { id: "patients", header: "Patients (FY)", align: "right", sortable: true, hideable: false, phoneHidden: true },
           { id: "cases", header: "Cases (FY)", align: "right", sortable: true, hideable: false },
           { id: "paid", header: "Total paid (FY)", align: "right", sortable: true, hideable: false },
-          { id: "average", header: "Average per case", align: "right", sortable: true, hideable: false },
+          { id: "average", header: "Average per case", align: "right", sortable: true, hideable: false, phoneHidden: true },
         ]}
-        rows={rows.map((d) => ({
+        // Most paid first, so diseases with no cases this year sink to the bottom.
+        rows={[...rows].sort((x, y) => (y.totalPaise > x.totalPaise ? 1 : y.totalPaise < x.totalPaise ? -1 : x.name.localeCompare(y.name))).map((d) => ({
           id: d.id,
           href: `/diseases/${d.id}`,
           tone: d.cases ? undefined : "muted",
@@ -69,8 +70,8 @@ export default async function DiseasesPage({ searchParams }: { searchParams: Sea
             category: d.categoryName,
             patients: d.patients,
             cases: d.cases,
-            paid: <MoneyText paise={d.totalPaise} />,
-            average: <MoneyText paise={d.averagePaise} />,
+            paid: <MoneyText paise={d.totalPaise || null} />,
+            average: <MoneyText paise={d.cases ? (d.averagePaise / 100n) * 100n : null} />,
           },
         }))}
         empty={<EmptyState icon={Stethoscope}>No diseases match these filters.</EmptyState>}
