@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Printer } from "lucide-react";
+import { Printer, CalendarDays, Heart, List } from "lucide-react";
 import { requirePage } from "@/lib/auth/context";
 import { can } from "@/lib/auth/permissions";
 import { getDonor, getDonorForEdit } from "@/lib/db/queries/donations";
@@ -24,7 +24,7 @@ export default async function DonorPage({ params }: { params: Promise<{ id: stri
   const canWrite = can(ctx, "donations.write");
   const [raw, funds, m] = canWrite ? await Promise.all([getDonorForEdit(ctx, id), activeFunds("donation"), masterOptions()]) : [null, [], null];
   const donor = d.donor;
-  const th = "px-3 py-2.5 text-label font-medium";
+  const th = "px-3 py-3 text-caption font-semibold whitespace-nowrap";
   return (
     <>
       <PageHeader
@@ -45,9 +45,9 @@ export default async function DonorPage({ params }: { params: Promise<{ id: stri
         }
       />
       <div className="grid gap-4 sm:grid-cols-3">
-        <StatCard label="Lifetime given" value={formatINR(d.lifetimePaise)} rule="zakat" />
-        <StatCard label="Donations" value={String(d.donations.filter((x) => !x.cancelled).length)} />
-        <StatCard label="Last donation" value={d.donations[0] ? fmtDate(d.donations[0].donationDate) : "—"} />
+        <StatCard icon={Heart} label="Lifetime given" value={formatINR(d.lifetimePaise)} rule="zakat" />
+        <StatCard icon={List} label="Donations" value={String(d.donations.filter((x) => !x.cancelled).length)} />
+        <StatCard icon={CalendarDays} label="Last donation" value={d.donations[0] ? fmtDate(d.donations[0].donationDate) : "—"} />
       </div>
       <div className="mt-6 grid gap-6 xl:grid-cols-12">
         <SheetPanel title="Contact" className="xl:col-span-4">
@@ -61,12 +61,12 @@ export default async function DonorPage({ params }: { params: Promise<{ id: stri
         </SheetPanel>
         <SheetPanel title="Donation history" bodyClassName="p-0" className="xl:col-span-8">
           {d.donations.length === 0 ? <p className="px-5 py-6 text-ui text-slate-body">No donations yet.</p> : (
-            <table className="w-full text-ui">
-              <thead className="bg-navy-50 text-left text-slate-body"><tr><th className={th}>Receipt</th><th className={th}>Date</th><th className={th}>Mode</th><th className={th}>Purpose</th><th className={`${th} text-right`}>Amount</th></tr></thead>
+            <table className="table-soft w-full text-ui">
+              <thead className="text-left text-slate-body"><tr><th className={th}>Receipt</th><th className={th}>Date</th><th className={th}>Mode</th><th className={th}>Purpose</th><th className={`${th} text-right`}>Amount</th></tr></thead>
               <tbody>
                 {d.donations.map((x) => (
                   <tr key={x.id} className={`h-[var(--row-h)] border-b border-rule ${x.cancelled ? "text-slate-body" : ""}`}>
-                    <td className="px-3 font-mono text-mono-sm"><Link href={`/donations/${x.id}`} className="hover:underline">{x.receiptNo}</Link>{x.cancelled && <Pill tone="rejected" className="ml-2">Cancelled</Pill>}</td>
+                    <td className="px-3 whitespace-nowrap"><Link href={`/donations/${x.id}`} className="text-[14px] font-semibold tracking-[0.01em] tabular-nums text-rejected underline underline-offset-2">{x.receiptNo}</Link>{x.cancelled && <Pill tone="rejected" className="ml-2">Cancelled</Pill>}</td>
                     <td className="px-3"><time>{fmtDate(x.donationDate)}</time></td>
                     <td className="px-3">{PAYMENT_MODE[x.mode]}</td>
                     <td className="px-3">{x.purposeNote ?? "—"}</td>

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { HandCoins } from "lucide-react";
+import { HandCoins, Coins, Landmark, Receipt } from "lucide-react";
 import { requirePage } from "@/lib/auth/context";
 import { can } from "@/lib/auth/permissions";
 import { donationFilters, donorOptions, listDonations } from "@/lib/db/queries/donations";
@@ -41,10 +41,10 @@ export default async function DonationsPage({ searchParams }: { searchParams: Se
       />
       <DonationTabs active="entries" showFunds={can(ctx, "funds.read")} />
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Received" value={formatINR(s.receivedPaise)} delta={`${data.total.toLocaleString("en-IN")} ${data.total === 1 ? "entry" : "entries"}, excluding cancelled`} rule="approved" />
-        <StatCard label="Zakat" value={formatINR(s.zakatPaise)} rule="zakat" />
-        <StatCard label="General and other funds" value={formatINR(s.otherPaise)} rule="info" />
-        <StatCard label="Receipts not yet issued" value={s.receiptsPending.toLocaleString("en-IN")} rule="pending" />
+        <StatCard icon={HandCoins} label="Received" value={formatINR(s.receivedPaise)} delta={`${data.total.toLocaleString("en-IN")} ${data.total === 1 ? "entry" : "entries"}, excluding cancelled`} rule="approved" />
+        <StatCard icon={Coins} label="Zakat" value={formatINR(s.zakatPaise)} rule="zakat" />
+        <StatCard icon={Landmark} label="General and other funds" value={formatINR(s.otherPaise)} rule="info" />
+        <StatCard icon={Receipt} label="Receipts not yet issued" value={s.receiptsPending.toLocaleString("en-IN")} rule="pending" />
       </div>
       <FilterBar
         filters={[
@@ -75,13 +75,13 @@ export default async function DonationsPage({ searchParams }: { searchParams: Se
           href: `/donations/${d.id}`,
           tone: d.cancelled ? "muted" : undefined,
           cells: {
-            receipt: <span className="font-mono text-mono-sm">{d.receiptNo}{d.cancelled && <Pill tone="rejected" className="ml-2">Cancelled</Pill>}</span>,
+            receipt: <span className="whitespace-nowrap"><span className="text-[14px] font-semibold tracking-[0.01em] tabular-nums text-rejected underline underline-offset-2">{d.receiptNo}</span>{d.cancelled && <Pill tone="rejected" className="ml-2">Cancelled</Pill>}</span>,
             date: <time>{fmtDate(d.donationDate)}</time>,
             donor: d.donorName,
-            fund: d.fundName,
+            fund: <Pill tone={/zakat/i.test(d.fundName) ? "pending" : /general/i.test(d.fundName) ? "info" : "redacted"}>{d.fundName}</Pill>,
             mode: PAYMENT_MODE[d.mode],
-            ref: <span className="font-mono text-mono-sm">{d.chequeNo ?? d.referenceNo ?? "—"}</span>,
-            amount: <MoneyText paise={d.amountPaise} className={d.cancelled ? "font-mono line-through" : "font-mono"} />,
+            ref: <span className="text-[14px] font-semibold tracking-[0.01em] tabular-nums">{d.chequeNo ?? d.referenceNo ?? "—"}</span>,
+            amount: <MoneyText paise={d.amountPaise} className={d.cancelled ? "line-through" : undefined} />,
           },
         }))}
         footer={<>{data.total.toLocaleString("en-IN")} entries · {formatINR(data.totalPaise)} received (excluding cancelled)</>}

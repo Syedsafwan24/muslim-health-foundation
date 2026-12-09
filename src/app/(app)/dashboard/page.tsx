@@ -49,7 +49,7 @@ export default async function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <header>
+      <header className="xl:min-h-12 xl:pr-[var(--topbar-w)]">
         <p className="text-ui text-slate-body">{today}</p>
         <h1 className="mt-1 text-h1 text-navy-900">Assalamu Alaikum, {ctx.name.split(" ")[0]}</h1>
       </header>

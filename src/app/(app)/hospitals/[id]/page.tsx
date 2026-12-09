@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Building2 } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getViewContext } from "@/lib/auth/context";
 import { can } from "@/lib/auth/permissions";
@@ -24,6 +25,7 @@ export default async function HospitalPage({ params, searchParams }: { params: P
     <>
       <PageHeader
         back={{ href: "/hospitals", label: "Hospitals" }}
+        tile={<Building2 className="size-6" />}
         title={h.name}
         meta={<>{HOSPITAL_TYPE[h.type]}{h.city ? ` · ${h.city}` : ""}{h.isEmpanelled && <Pill tone="approved">Empanelled</Pill>}{!h.isActive && <Pill tone="slate">Inactive</Pill>}</>}
         actions={<>
@@ -38,7 +40,7 @@ export default async function HospitalPage({ params, searchParams }: { params: P
           {can(ctx, "records.delete") && <DeleteButton kind="hospital" id={id} name={h.name} backTo="/hospitals" />}
         </>}
       />
-      <SheetPanel title="Hospital details" className="mb-6">
+      <SheetPanel title="Hospital details" rule="info" className="mb-[22px]">
         <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2 xl:grid-cols-4">
           <Field label="Address">{[h.street, h.city, h.state].filter(Boolean).join(", ")}</Field>
           <Field label="Phone">{h.phone}</Field>

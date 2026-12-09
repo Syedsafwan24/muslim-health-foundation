@@ -6,7 +6,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { z } from "zod";
 import { toast } from "sonner";
-import { Plus } from "lucide-react";
+import { Pencil, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { FormField, Select, TextArea, TextInput } from "@/components/app/inputs";
@@ -27,7 +27,7 @@ export function HospitalDialog({ initial }: { initial?: Input }) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        {initial ? <Button variant="outline">Edit hospital</Button> : <Button><Plus aria-hidden /> Add hospital</Button>}
+        {initial ? <Button><Pencil aria-hidden /> Edit hospital</Button> : <Button><Plus aria-hidden /> Add hospital</Button>}
       </DialogTrigger>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
         <form

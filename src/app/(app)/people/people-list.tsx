@@ -1,4 +1,4 @@
-import { Users } from "lucide-react";
+import { Users, FileText, IndianRupee, Repeat } from "lucide-react";
 import { requirePage } from "@/lib/auth/context";
 import { can } from "@/lib/auth/permissions";
 import { AGE_BAND_LABELS, listPeople, peopleFilters } from "@/lib/db/queries/people";
@@ -38,12 +38,12 @@ export async function PeopleList({ as, searchParams }: { as: "patient" | "applic
         actions={can(ctx, "reports.export") && <ExportButton name={as === "patient" ? "patients" : "applicants"} />}
       />
       <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <StatCard label={title} value={s.people.toLocaleString("en-IN")} />
-        <StatCard label="Cases" value={s.cases.toLocaleString("en-IN")} rule="info" />
-        <StatCard label="Aid received" value={formatINR(s.paidPaise)} rule="approved" />
+        <StatCard icon={Users} label={title} value={s.people.toLocaleString("en-IN")} />
+        <StatCard icon={FileText} label="Cases" value={s.cases.toLocaleString("en-IN")} rule="info" />
+        <StatCard icon={IndianRupee} label="Aid received" value={formatINR(s.paidPaise)} rule="approved" />
         {as === "patient"
           ? <GenderCard male={s.male} female={s.female} />
-          : <StatCard label="Repeat applicants" value={s.repeat.toLocaleString("en-IN")} rule="pending" />}
+          : <StatCard icon={Repeat} label="Repeat applicants" value={s.repeat.toLocaleString("en-IN")} rule="pending" />}
       </div>
       {religions && religions.length > 0 && (
         <SheetPanel title="By religion" className="mb-6" bodyClassName="p-0" action={<span className="text-caption text-slate-body">Only the super admin sees this</span>}>
@@ -85,7 +85,12 @@ export async function PeopleList({ as, searchParams }: { as: "patient" | "applic
           href: `/people/${r.person.id}`,
           cells: {
             person: (
-              <span className="flex items-center gap-2">
+              <span className="flex items-center gap-2.5">
+                {!r.person.isRedacted && (
+                  <span aria-hidden className={`grid size-9 shrink-0 place-items-center rounded-[12px] font-display text-[13px] font-extrabold ${["bg-navy-50 text-navy-700", "bg-approved-bg text-approved", "bg-info-bg text-info", "bg-pending-bg text-pending"][r.person.personCode.charCodeAt(r.person.personCode.length - 1) % 4]}`}>
+                    {r.person.displayName.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase()}
+                  </span>
+                )}
                 <PersonCell person={r.person} />
                 {r.watchFlag && <Pill tone="pending">Watch</Pill>}
               </span>
@@ -95,7 +100,7 @@ export async function PeopleList({ as, searchParams }: { as: "patient" | "applic
             area: r.areaName ?? "—",
             mobile: <span className="font-mono text-mono-sm">{r.mobile ?? "—"}</span>,
             cases: r.cases,
-            total: <MoneyText paise={r.totalPaise} className="font-mono" />,
+            total: <MoneyText paise={r.totalPaise} />,
             last: r.lastCaseAt ? <time>{fmtDate(r.lastCaseAt)}</time> : "—",
           },
         }))}

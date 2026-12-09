@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { groupRupees, paiseToRupeeString, parseRupees } from "@/lib/money";
 
 export const inputClass =
-  "h-10 w-full rounded-control border border-rule bg-sheet px-3 text-ui text-navy-900 placeholder:text-slate-body/70 transition-colors duration-[120ms] focus-visible:border-info disabled:cursor-not-allowed disabled:bg-navy-50 aria-[invalid=true]:border-rejected";
+  "h-12 w-full rounded-control border border-rule bg-sheet px-3.5 text-ui text-navy-900 placeholder:text-slate-body/70 transition-colors duration-[120ms] focus-visible:border-info disabled:cursor-not-allowed disabled:bg-navy-50 aria-[invalid=true]:border-rejected";
 
 /** Indian grouping as you type (1,25,000); the value is BigInt paise. */
 export function MoneyInput({
@@ -83,7 +83,7 @@ export function FormField({
 }) {
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
-      <label htmlFor={id} className="text-label text-navy-900">
+      <label htmlFor={id} className="text-caption font-bold text-navy-900">
         {label}
         {required && <span className="text-rejected"> *</span>}
       </label>
@@ -103,7 +103,7 @@ export function CaseNo({ value, className }: { value: string; className?: string
   return (
     <button
       type="button"
-      className={cn("group inline-flex items-center gap-1.5 whitespace-nowrap font-mono text-mono-sm text-navy-900", className)}
+      className={cn("group inline-flex items-center gap-1.5 whitespace-nowrap text-[14px] font-semibold tracking-[0.01em] tabular-nums text-info", className)}
       onClick={(e) => {
         e.preventDefault();
         e.stopPropagation();

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Banknote } from "lucide-react";
+import { Banknote, AlertTriangle, Clock, IndianRupee, List } from "lucide-react";
 import { requirePage } from "@/lib/auth/context";
 import { can } from "@/lib/auth/permissions";
 import { listPayments, paymentFilters } from "@/lib/db/queries/payments";
@@ -32,10 +32,10 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Sea
         actions={can(ctx, "reports.export") && <ExportButton name="payments" />}
       />
       <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <StatCard label="Total paid out" value={formatINR(s.paidPaise)} delta="Excluding cancelled and bounced" rule="approved" />
-        <StatCard label="Cheques not yet cleared" value={s.unclearedCount.toLocaleString("en-IN")} delta={formatINR(s.unclearedPaise)} rule="pending" />
-        <StatCard label="Payments" value={s.count.toLocaleString("en-IN")} rule="info" />
-        <StatCard label="Bounced or cancelled" value={s.failedCount.toLocaleString("en-IN")} />
+        <StatCard icon={IndianRupee} label="Total paid out" value={formatINR(s.paidPaise)} delta="Excluding cancelled and bounced" rule="approved" />
+        <StatCard icon={Clock} label="Cheques not yet cleared" value={s.unclearedCount.toLocaleString("en-IN")} delta={formatINR(s.unclearedPaise)} rule="pending" />
+        <StatCard icon={List} label="Payments" value={s.count.toLocaleString("en-IN")} rule="info" />
+        <StatCard icon={AlertTriangle} label="Bounced or cancelled" value={s.failedCount.toLocaleString("en-IN")} />
       </div>
       <FilterBar
         filters={[
@@ -69,14 +69,14 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Sea
           selectable: r.status === "ISSUED" || r.status === "PENDING",
           tone: r.status === "BOUNCED" ? "alert" : r.status === "CANCELLED" || r.reversed ? "muted" : undefined,
           cells: {
-            voucher: <span className="whitespace-nowrap font-mono text-mono-sm">{r.voucherNo}</span>,
+            voucher: <span className="whitespace-nowrap text-[14px] font-semibold tracking-[0.01em] tabular-nums text-info underline underline-offset-2">{r.voucherNo}</span>,
             date: <time>{fmtDate(r.paymentDate)}</time>,
             case: <CaseNo value={r.caseNo} />,
             payee: r.hospitalName ?? r.payeeName ?? (ctx.meetingMode ? <span className="text-redacted">Hidden</span> : "—"),
             mode: PAYMENT_MODE[r.mode],
-            ref: <span className="font-mono text-mono-sm">{r.chequeNo ?? r.referenceNo ?? "—"}</span>,
+            ref: <span className="text-[14px] font-semibold tracking-[0.01em] tabular-nums [overflow-wrap:anywhere]">{r.chequeNo ?? r.referenceNo ?? "—"}</span>,
             towards: <span className="whitespace-nowrap">{TOWARDS[r.towards]}</span>,
-            amount: <MoneyText paise={r.amountPaise} className="font-mono" />,
+            amount: <MoneyText paise={r.amountPaise} />,
             status: (
               <span className="flex flex-wrap gap-1">
                 <PaymentStatusBadge status={r.status} />

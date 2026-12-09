@@ -47,47 +47,49 @@ export function FilterBar({ filters, presets }: { filters: Filter[]; presets?: {
   const foldable = filters.some((f) => f.type !== "search");
 
   return (
-    <div className="mb-4 space-y-3" data-print-hide>
-      <div className="flex flex-wrap items-end gap-2">
+    <section aria-label="Filters" className="mb-[22px] space-y-3 rounded-sheet bg-sheet px-4 py-4 shadow-sheet sm:px-[22px] sm:py-[18px]" data-print-hide>
+      <div className="flex flex-wrap items-end gap-3.5">
         {filters.map((f) => {
           const id = `filter-${f.name}`;
           const value = params.get(f.name) ?? "";
           if (f.type === "search") {
             return (
-              <div key={f.name} className="relative min-w-60 flex-1 max-md:min-w-0 max-md:basis-full">
-                <label htmlFor={id} className="sr-only">{f.label}</label>
-                <Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-body" />
-                <input id={id} type="search" className={cn(inputClass, "pl-9")} placeholder={f.placeholder ?? f.label} value={q} onChange={(e) => setQ(e.target.value)} />
+              <div key={f.name} className="flex min-w-0 grow-[2] basis-60 flex-col gap-1.5 max-md:basis-full">
+                <label htmlFor={id} className="text-caption font-bold text-navy-900">Search</label>
+                <div className="relative">
+                  <Search aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-body" />
+                  <input id={id} type="search" className={cn(inputClass, "pl-10")} placeholder={f.placeholder ?? f.label} value={q} onChange={(e) => setQ(e.target.value)} />
+                </div>
               </div>
             );
           }
           const fold = open ? "" : "max-md:hidden";
           if (f.type === "toggle") {
             return (
-              <label key={f.name} className={cn(fold, "inline-flex h-10 cursor-pointer items-center gap-2 rounded-control border border-rule bg-sheet px-3 text-ui")}>
+              <label key={f.name} className={cn(fold, "inline-flex h-12 cursor-pointer items-center gap-2 rounded-control border border-rule bg-sheet px-3.5 text-ui")}>
                 <input type="checkbox" checked={value === "1"} onChange={(e) => set(f.name, e.target.checked ? "1" : "")} />
                 {f.label}
               </label>
             );
           }
           return (
-            <div key={f.name} className={cn(fold, "flex flex-col gap-1 max-md:basis-[calc(50%-0.3rem)]")}>
-              <label htmlFor={id} className="text-caption text-slate-body">{f.label}</label>
+            <div key={f.name} className={cn(fold, "flex min-w-0 grow basis-[130px] flex-col gap-1.5 max-md:basis-[calc(50%-0.5rem)] md:max-w-72")}>
+              <label htmlFor={id} className="text-caption font-bold text-navy-900">{f.label}</label>
               {f.type === "select" ? (
-                <Select id={id} className="w-full md:w-auto md:min-w-40 md:max-w-72" value={value} onChange={(e) => set(f.name, e.target.value)} options={f.options} placeholder="All" clearable />
+                <Select id={id} className="w-full" value={value} onChange={(e) => set(f.name, e.target.value)} options={f.options} placeholder="All" clearable />
               ) : (
-                <input id={id} type="date" className={cn(inputClass, "w-full md:w-auto")} value={value} onChange={(e) => set(f.name, e.target.value)} />
+                <input id={id} type="date" className={cn(inputClass, "w-full")} value={value} onChange={(e) => set(f.name, e.target.value)} />
               )}
             </div>
           );
         })}
         {foldable && (
-          <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="inline-flex h-10 items-center gap-2 rounded-control border border-rule bg-sheet px-3 text-ui md:hidden">
+          <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="inline-flex h-12 items-center gap-2 rounded-control border border-rule bg-sheet px-3.5 text-ui md:hidden">
             <SlidersHorizontal aria-hidden className="size-4" /> {open ? "Hide filters" : "Filters"}{setCount > 0 && <span className="rounded-badge bg-navy-700 px-1.5 text-caption text-white tabular-nums">{setCount}</span>}
           </button>
         )}
         {active && (
-          <button type="button" onClick={() => { setQ(""); router.push(pathname); }} className="inline-flex h-10 items-center gap-1 rounded-control px-3 text-label text-info hover:bg-info-bg">
+          <button type="button" onClick={() => { setQ(""); router.push(pathname); }} className="inline-flex h-12 items-center gap-1 rounded-full px-3.5 text-label font-bold text-info hover:bg-info-bg">
             <X aria-hidden className="size-4" /> Clear filters
           </button>
         )}
@@ -105,6 +107,6 @@ export function FilterBar({ filters, presets }: { filters: Filter[]; presets?: {
           })}
         </div>
       )}
-    </div>
+    </section>
   );
 }

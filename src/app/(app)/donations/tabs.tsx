@@ -7,10 +7,10 @@ export function DonationTabs({ active, showFunds }: { active: "entries" | "donor
     ...(showFunds ? [{ id: "funds", label: "Funds", href: "/funds" }] : []),
   ];
   return (
-    <nav aria-label="Donations" className="mb-4 flex gap-1 border-b border-rule">
+    <nav aria-label="Donations" className="mb-[22px] flex w-fit max-w-full gap-1 overflow-x-auto rounded-full bg-sheet p-1 shadow-sheet">
       {tabs.map((t) => (
         <Link key={t.id} href={t.href} aria-current={active === t.id ? "page" : undefined}
-          className={`-mb-px border-b-2 px-4 py-2.5 text-ui font-medium ${active === t.id ? "border-navy-700 text-navy-900" : "border-transparent text-slate-body hover:text-navy-900"}`}>
+          className={`rounded-full px-4 py-2 text-ui font-bold whitespace-nowrap ${active === t.id ? "bg-navy-700 text-white" : "text-slate-body hover:bg-navy-50 hover:text-navy-900"}`}>
           {t.label}
         </Link>
       ))}

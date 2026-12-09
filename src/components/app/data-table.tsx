@@ -82,11 +82,11 @@ export function DataTable({
   const toggle = (id: string) => setSelected((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
   return (
-    <div className="min-w-0 rounded-sheet bg-sheet shadow-sheet">
-      <div className="flex items-center justify-between gap-2 px-5 py-3">
+    <div className="min-w-0 rounded-sheet bg-sheet px-3 py-3 shadow-sheet sm:px-[22px] sm:py-[18px]">
+      <div className="flex items-center justify-between gap-2 px-1 pb-2">
         <div className="text-caption text-slate-body">{total != null ? `${total.toLocaleString("en-IN")} ${total === 1 ? "record" : "records"}` : null}</div>
         {columns.some((c) => c.hideable !== false) && <div className="relative">
-          <button type="button" onClick={() => setShowCols((v) => !v)} className="inline-flex h-8 items-center gap-1.5 rounded-control px-2 text-label text-slate-body hover:bg-navy-50" aria-expanded={showCols}>
+          <button type="button" onClick={() => setShowCols((v) => !v)} className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-label text-slate-body hover:bg-navy-50" aria-expanded={showCols}>
             <Columns3 aria-hidden className="size-4" /> Columns
           </button>
           {showCols && (
@@ -103,8 +103,8 @@ export function DataTable({
       </div>
 
       {selectable && selected.size > 0 && (
-        <div className="flex items-center gap-3 border-b border-rule bg-info-bg px-4 py-2 text-ui">
-          <span className="font-medium">{selected.size} selected</span>
+        <div className="mb-3 flex flex-wrap items-center gap-x-3.5 gap-y-2.5 rounded-[18px] bg-info-bg py-2 pr-2 pl-[18px] text-ui">
+          <span className="font-bold text-info">{selected.size} selected</span>
           <Selection.Provider value={{ ids: [...selected], clear: () => setSelected(new Set()) }}>{bulk}</Selection.Provider>
         </div>
       )}
@@ -115,12 +115,12 @@ export function DataTable({
         <>
           {/* ≥768px: table */}
           <div className="hidden overflow-x-auto md:block">
-            <table className="w-full border-collapse text-ui">
+            <table className="w-full border-separate border-spacing-0 text-[15px] leading-[22px]">
               <caption className="sr-only">{caption}</caption>
-              <thead className="sticky top-0 z-10 bg-navy-50 text-left text-slate-body">
+              <thead className="text-left text-slate-body">
                 {table.getHeaderGroups().map((hg) => (
                   <tr key={hg.id}>
-                    {selectable && <th className="w-10 px-3"><span className="sr-only">Select</span></th>}
+                    {selectable && <th className="w-10 rounded-l-[12px] bg-navy-50 px-2.5"><span className="sr-only">Select</span></th>}
                     {hg.headers.map((h) => {
                       const m = colMeta(h.column.id);
                       const dir = m.sortable
@@ -130,13 +130,13 @@ export function DataTable({
                         ? () => setLocal(dir === "desc" ? { id: m.id, desc: false } : { id: m.id, desc: true })
                         : () => setParam("sort", dir === "desc" ? m.sortKey! : `-${m.sortKey}`);
                       return (
-                        <th key={h.id} scope="col" aria-sort={dir === "asc" ? "ascending" : dir === "desc" ? "descending" : undefined} className={cn("px-3 py-2.5 text-label font-medium whitespace-nowrap", m.align === "right" && "text-right", m.className)}>
+                        <th key={h.id} scope="col" aria-sort={dir === "asc" ? "ascending" : dir === "desc" ? "descending" : undefined} className={cn("bg-navy-50 px-2.5 py-2.5 text-caption leading-[18px] font-semibold first:rounded-l-[12px] last:rounded-r-[12px]", m.align === "right" && "text-right", m.className)}>
                           {m.sortKey || m.sortable ? (
-                            <button type="button" className={cn("inline-flex items-center gap-1 hover:underline", m.align === "right" && "flex-row-reverse")} onClick={onSort}>
+                            <button type="button" className={cn("group/sort inline-flex items-center gap-1 text-left hover:text-navy-900", m.align === "right" && "flex-row-reverse text-right")} onClick={onSort}>
                               {flexRender(h.column.columnDef.header, h.getContext())}
                               {dir === "asc" && <ArrowUp aria-hidden className="size-3.5" />}
                               {dir === "desc" && <ArrowDown aria-hidden className="size-3.5" />}
-                              {!dir && <ArrowUpDown aria-hidden className="size-3.5 opacity-40" />}
+                              {!dir && <ArrowUpDown aria-hidden className="size-3.5 opacity-0 group-hover/sort:opacity-50 group-focus-visible/sort:opacity-50" />}
                             </button>
                           ) : (
                             flexRender(h.column.columnDef.header, h.getContext())
@@ -155,21 +155,21 @@ export function DataTable({
                     onClick={(e) => open(r.original, e)}
                     onKeyDown={(e) => e.key === "Enter" && open(r.original, e)}
                     className={cn(
-                      "h-[var(--row-h)] border-b border-paper last:border-b-0",
+                      "h-11 [&+tr>td]:border-t [&+tr>td]:border-paper",
                       r.original.href && "cursor-pointer hover:bg-navy-50 focus-visible:bg-navy-50",
                       r.original.tone === "muted" && "text-slate-body",
                       r.original.tone === "alert" && "bg-rejected-bg/50",
                     )}
                   >
                     {selectable && (
-                      <td className="px-3" onClick={(e) => e.stopPropagation()}>
+                      <td className="px-2.5" onClick={(e) => e.stopPropagation()}>
                         {r.original.selectable !== false && (
                           <input type="checkbox" aria-label="Select row" checked={selected.has(r.id)} onChange={() => toggle(r.id)} />
                         )}
                       </td>
                     )}
                     {r.getVisibleCells().map((c) => (
-                      <td key={c.id} className={cn("px-3 py-1.5 align-middle [&_time]:whitespace-nowrap", colMeta(c.column.id).align === "right" && "text-right tabular-nums", colMeta(c.column.id).className)}>
+                      <td key={c.id} className={cn("px-2.5 py-2 align-middle [&_time]:whitespace-nowrap", colMeta(c.column.id).align === "right" && "text-right tabular-nums", colMeta(c.column.id).className)}>
                         {flexRender(c.column.columnDef.cell, c.getContext())}
                       </td>
                     ))}
@@ -180,14 +180,14 @@ export function DataTable({
           </div>
 
           {/* <768px: stacked record rows */}
-          <ul className="divide-y divide-paper border-t border-paper md:hidden">
+          <ul className="divide-y divide-paper md:hidden">
             {sortedRows.map((r) => (
               <li key={r.id}>
-                <div role={r.href ? "link" : undefined} tabIndex={r.href ? 0 : undefined} onClick={(e) => open(r, e)} onKeyDown={(e) => e.key === "Enter" && open(r, e)} className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 px-5 py-4">
+                <div role={r.href ? "link" : undefined} tabIndex={r.href ? 0 : undefined} onClick={(e) => open(r, e)} onKeyDown={(e) => e.key === "Enter" && open(r, e)} className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 px-2 py-4">
                   {columns.filter((c) => visibility[c.id] !== false).map((c) => (
                     <div key={c.id} className="contents">
                       <div className="text-caption text-slate-body">{c.header}</div>
-                      <div className="text-ui">{r.cells[c.id] ?? "—"}</div>
+                      <div className="flex min-w-0 justify-end text-right text-ui">{r.cells[c.id] ?? "—"}</div>
                     </div>
                   ))}
                 </div>
@@ -198,15 +198,15 @@ export function DataTable({
       )}
 
       {(footer || pages > 1) && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-paper px-5 py-3 text-ui">
+        <div className="mt-1.5 flex flex-wrap items-center justify-between gap-3 border-t border-paper px-0.5 pt-3.5 text-[15px]">
           <div className="text-slate-body">{footer}</div>
           {pages > 1 && (
             <nav aria-label="Pagination" className="flex items-center gap-1">
-              <button type="button" disabled={page <= 1} onClick={() => setParam("page", String(page - 1))} className="inline-flex size-9 items-center justify-center rounded-control hover:bg-navy-50 disabled:opacity-40" aria-label="Previous page">
+              <button type="button" disabled={page <= 1} onClick={() => setParam("page", String(page - 1))} className="inline-flex size-11 items-center justify-center rounded-full hover:bg-paper disabled:opacity-40" aria-label="Previous page">
                 <ChevronLeft aria-hidden className="size-4" />
               </button>
-              <span className="px-2 tabular-nums">Page {page} of {pages}</span>
-              <button type="button" disabled={page >= pages} onClick={() => setParam("page", String(page + 1))} className="inline-flex size-9 items-center justify-center rounded-control hover:bg-navy-50 disabled:opacity-40" aria-label="Next page">
+              <span className="px-1.5 font-semibold tabular-nums">Page {page} of {pages}</span>
+              <button type="button" disabled={page >= pages} onClick={() => setParam("page", String(page + 1))} className="inline-flex size-11 items-center justify-center rounded-full hover:bg-paper disabled:opacity-40" aria-label="Next page">
                 <ChevronRight aria-hidden className="size-4" />
               </button>
             </nav>

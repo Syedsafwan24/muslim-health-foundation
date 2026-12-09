@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Check, Clock, FileText, IndianRupee, Percent, UserRound } from "lucide-react";
 import { fmtDate } from "@/lib/fy";
 import { formatINR } from "@/lib/money";
 import { GENDER, PAYMENT_MODE } from "@/lib/labels";
@@ -26,33 +27,33 @@ export function BreakdownView({ d, basePath, tab, slices, donut, show }: {
   const s = d.stats;
   return (
     <>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
-        <StatCard label={`Total paid · this FY ${formatINR(s.fyPaise)}`} value={formatINR(s.totalPaise)} rule="approved" />
-        <StatCard label="Cases" value={s.cases.toLocaleString("en-IN")} />
-        <StatCard label="Patients" value={s.patients.toLocaleString("en-IN")} />
-        <StatCard label="Approved" value={formatINR(s.approvedPaise)} rule="info" />
-        <StatCard label={`Average per case · largest ${formatINR(s.largestPaise)}`} value={formatINR(s.averagePaise)} rule="info" />
-        <StatCard label="Cheques not yet cleared" value={String(s.pendingCheques)} rule="pending" />
+      <div className="grid grid-cols-2 gap-3 sm:gap-[22px] lg:grid-cols-3">
+        <StatCard icon={IndianRupee} label="Total paid" delta={`This FY ${formatINR(s.fyPaise)}`} value={formatINR(s.totalPaise)} rule="approved" />
+        <StatCard icon={FileText} label="Cases" value={s.cases.toLocaleString("en-IN")} />
+        <StatCard icon={UserRound} label="Patients" value={s.patients.toLocaleString("en-IN")} />
+        <StatCard icon={Check} label="Approved" value={formatINR(s.approvedPaise)} rule="info" />
+        <StatCard icon={Percent} label="Average per case" delta={`Largest ${formatINR(s.largestPaise)}`} value={formatINR(s.averagePaise)} rule="info" />
+        <StatCard icon={Clock} label="Cheques not yet cleared" value={String(s.pendingCheques)} rule="pending" />
       </div>
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-[2fr_1fr]">
-        <SheetPanel title="Amount paid, last 12 months"><MonthBars data={d.monthly} dataKey="amount" name="Amount paid" /></SheetPanel>
+      <div className="mt-[22px] grid gap-[22px] xl:grid-cols-[3fr_2fr]">
+        <SheetPanel title="Amount paid, last 12 months" action={<span className="text-caption text-slate-body">In lakh ₹</span>}><MonthBars data={d.monthly} dataKey="amount" name="Amount paid" /></SheetPanel>
         <SheetPanel title={donut.title}>
           {donut.data.length ? <Donut data={donut.data.map((x) => ({ name: x.name, value: x.cases }))} label={`Donut chart of cases by ${donut.title.toLowerCase()}`} /> : <p className="text-ui text-slate-body">No cases yet.</p>}
         </SheetPanel>
       </div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+      <div className="mt-[22px] grid gap-[22px] lg:grid-cols-2">
         {slices.filter((x) => x.data.length).map((x) => <SliceTable key={x.title} title={x.title} data={x.data} />)}
       </div>
 
-      <nav aria-label="Tables" className="mt-8 flex gap-1 border-b border-rule">
+      <nav aria-label="Tables" className="mt-8 flex w-fit max-w-full gap-1 overflow-x-auto rounded-full bg-sheet p-1 shadow-sheet">
         {TABS.map((t) => {
           const n = t.id === "cases" ? d.cases.length : t.id === "patients" ? d.patients.length : d.payments.length;
           return (
             <Link key={t.id} href={`${basePath}?tab=${t.id}`} scroll={false} aria-current={tab === t.id ? "page" : undefined}
-              className={cn("-mb-px border-b-2 px-4 py-2.5 text-ui", tab === t.id ? "border-navy-700 font-medium text-navy-900" : "border-transparent text-slate-body hover:text-navy-900")}>
-              {t.label} <span className="ml-1 text-caption tabular-nums text-slate-body">{n}</span>
+              className={cn("rounded-full px-4 py-2 text-ui font-bold whitespace-nowrap", tab === t.id ? "bg-navy-700 text-white" : "text-slate-body hover:bg-navy-50 hover:text-navy-900")}>
+              {t.label} <span className={cn("ml-1 text-caption tabular-nums", tab === t.id ? "text-white/75" : "text-slate-body")}>{n}</span>
             </Link>
           );
         })}
@@ -90,8 +91,8 @@ export function BreakdownView({ d, basePath, tab, slices, donut, show }: {
                 age: c.age ?? "—",
                 disease: c.diseaseName ?? "—",
                 hospital: c.hospitalName ?? "—",
-                approved: <MoneyText paise={c.approvedPaise} className="font-mono" />,
-                paid: <MoneyText paise={c.paidPaise || null} className="font-mono" />,
+                approved: <MoneyText paise={c.approvedPaise} />,
+                paid: <MoneyText paise={c.paidPaise || null} />,
                 status: <StatusBadge status={c.status} />,
               },
             }))}
@@ -122,7 +123,7 @@ export function BreakdownView({ d, basePath, tab, slices, donut, show }: {
                 age: p.age ?? "—",
                 city: p.city ?? "—",
                 cases: p.cases,
-                paid: <MoneyText paise={p.paidPaise || null} className="font-mono" />,
+                paid: <MoneyText paise={p.paidPaise || null} />,
                 last: <time>{fmtDate(p.lastCase)}</time>,
               },
             }))}
@@ -157,7 +158,7 @@ export function BreakdownView({ d, basePath, tab, slices, donut, show }: {
                 ref: <span className="font-mono text-mono-sm">{p.chequeNo ?? "—"}</span>,
                 bank: p.bankName ?? "—",
                 fund: p.fundName,
-                amount: <MoneyText paise={p.amountPaise} className="font-mono" />,
+                amount: <MoneyText paise={p.amountPaise} />,
                 status: <PaymentStatusBadge status={p.status} />,
               },
             }))}
@@ -192,7 +193,7 @@ function SliceTable({ title, data }: { title: string; data: Slice[] }) {
                     <div className="hidden h-1.5 flex-1 overflow-hidden rounded-full bg-navy-50 sm:block" aria-hidden>
                       <div className="h-full rounded-full bg-navy-700" style={{ width: max > 0n ? `${Number((x.paidPaise * 100n) / max)}%` : "0%" }} />
                     </div>
-                    <MoneyText paise={x.paidPaise} className="font-mono" />
+                    <MoneyText paise={x.paidPaise} />
                   </div>
                 </td>
               </tr>

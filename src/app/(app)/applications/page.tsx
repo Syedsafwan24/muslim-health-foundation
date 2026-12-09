@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ClipboardList, Plus } from "lucide-react";
+import { ClipboardList, Plus, Check, Clock, FileText, IndianRupee } from "lucide-react";
 import { requirePage } from "@/lib/auth/context";
 import { can } from "@/lib/auth/permissions";
 import { listApplications } from "@/lib/db/queries/applications";
@@ -45,10 +45,10 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
         </>}
       />
       <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <StatCard label={`Cases · ${data.totals.patients.toLocaleString("en-IN")} patients`} value={data.total.toLocaleString("en-IN")} />
-        <StatCard label="Approved" value={formatINR(data.totals.approved)} rule="info" />
-        <StatCard label="Paid" value={formatINR(data.totals.paid)} rule="approved" />
-        <StatCard label="Approved, not paid yet" value={data.totals.notPaidYet.toLocaleString("en-IN")} rule="pending" />
+        <StatCard icon={FileText} label={`Cases · ${data.totals.patients.toLocaleString("en-IN")} patients`} value={data.total.toLocaleString("en-IN")} />
+        <StatCard icon={Check} label="Approved" value={formatINR(data.totals.approved)} rule="info" />
+        <StatCard icon={IndianRupee} label="Paid" value={formatINR(data.totals.paid)} rule="approved" />
+        <StatCard icon={Clock} label="Approved, not paid yet" value={data.totals.notPaidYet.toLocaleString("en-IN")} rule="pending" />
       </div>
       <FilterBar
         filters={[
@@ -98,8 +98,8 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
             age: a.age ?? "—",
             disease: a.diseaseName ?? "—",
             hospital: a.hospitalName ?? "—",
-            approved: <MoneyText paise={a.approvedPaise} className="font-mono" />,
-            paid: <MoneyText paise={a.paidPaise || null} className="font-mono" />,
+            approved: <MoneyText paise={a.approvedPaise} />,
+            paid: <MoneyText paise={a.paidPaise || null} />,
             status: (
               <span className="flex flex-wrap items-center gap-1">
                 <StatusBadge status={a.status} />

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Users } from "lucide-react";
+import { Users, EyeOff, HandCoins, Percent } from "lucide-react";
 import { requirePage } from "@/lib/auth/context";
 import { can } from "@/lib/auth/permissions";
 import { donorFilters, listDonors } from "@/lib/db/queries/donations";
@@ -35,10 +35,10 @@ export default async function DonorsPage({ searchParams }: { searchParams: Searc
       />
       <DonationTabs active="donors" showFunds={can(ctx, "funds.read")} />
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Donors" value={s.donors.toLocaleString("en-IN")} rule="info" />
-        <StatCard label={`Donated in FY ${ctx.fy}`} value={formatINR(s.fyPaise)} rule="zakat" />
-        <StatCard label="Anonymous donors" value={s.anonymous.toLocaleString("en-IN")} />
-        <StatCard label="Average gift" value={formatINR(s.averagePaise)} delta={period ? "In the selected dates" : "Lifetime, excluding cancelled"} rule="approved" />
+        <StatCard icon={Users} label="Donors" value={s.donors.toLocaleString("en-IN")} rule="info" />
+        <StatCard icon={HandCoins} label={`Donated in FY ${ctx.fy}`} value={formatINR(s.fyPaise)} rule="zakat" />
+        <StatCard icon={EyeOff} label="Anonymous donors" value={s.anonymous.toLocaleString("en-IN")} />
+        <StatCard icon={Percent} label="Average gift" value={formatINR(s.averagePaise)} delta={period ? "In the selected dates" : "Lifetime, excluding cancelled"} rule="approved" />
       </div>
       <FilterBar
         filters={[
@@ -73,7 +73,7 @@ export default async function DonorsPage({ searchParams }: { searchParams: Searc
             city: d.city ?? "—",
             count: d.count,
             last: d.lastDonationAt ? <time>{fmtDate(d.lastDonationAt)}</time> : "—",
-            total: <MoneyText paise={d.lifetimePaise} className="font-mono" />,
+            total: <MoneyText paise={d.lifetimePaise} />,
           },
         }))}
         empty={<EmptyState icon={Users}>No donors match. Clear the filters, or add the first donor.</EmptyState>}

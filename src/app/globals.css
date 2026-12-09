@@ -11,6 +11,11 @@
 @font-face { font-family: "Atkinson Hyperlegible Next"; font-weight: 500; font-display: swap; src: url("/fonts/atkinson-hyperlegible-next-500-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 @font-face { font-family: "Atkinson Hyperlegible Next"; font-weight: 600; font-display: swap; src: url("/fonts/atkinson-hyperlegible-next-600.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 @font-face { font-family: "Atkinson Hyperlegible Next"; font-weight: 600; font-display: swap; src: url("/fonts/atkinson-hyperlegible-next-600-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Atkinson Hyperlegible Next"; font-weight: 700; font-display: swap; src: url("/fonts/atkinson-hyperlegible-next-700.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Atkinson Hyperlegible Next"; font-weight: 700; font-display: swap; src: url("/fonts/atkinson-hyperlegible-next-700-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+/* Plus Jakarta Sans (headings and figures, "Soft" design): one variable file per subset, weights 600–800. */
+@font-face { font-family: "Plus Jakarta Sans"; font-weight: 600 800; font-display: swap; src: url("/fonts/plus-jakarta-sans-var.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Plus Jakarta Sans"; font-weight: 600 800; font-display: swap; src: url("/fonts/plus-jakarta-sans-var-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 @font-face { font-family: "IBM Plex Mono"; font-weight: 400; font-display: swap; src: url("/fonts/ibm-plex-mono-400.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 @font-face { font-family: "IBM Plex Mono"; font-weight: 400; font-display: swap; src: url("/fonts/ibm-plex-mono-400-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 @font-face { font-family: "IBM Plex Mono"; font-weight: 500; font-display: swap; src: url("/fonts/ibm-plex-mono-500.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
@@ -20,6 +25,7 @@
 @theme {
   --font-sans: "Atkinson Hyperlegible Next", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --font-display: "Plus Jakarta Sans", "Atkinson Hyperlegible Next", system-ui, sans-serif;
 
   --color-navy-50: #F2F4FA;
   --color-navy-100: #E2E7F3;
@@ -38,6 +44,7 @@
   --color-approved-bg: #E6F2EE;
   --color-pending: #A86A0B;
   --color-pending-bg: #FBF1E0;
+  --color-pending-chip: #F5C66B; /* sidebar count badge */
   --color-rejected: #A4232C;
   --color-rejected-bg: #F8E8E9;
   --color-info: #2B5FA8;
@@ -64,21 +71,22 @@
   --radius-sheet: 22px;
 
   --shadow-sheet: 0 14px 34px -20px rgba(27, 42, 91, 0.28);
+  --shadow-control: 0 8px 20px -16px rgba(27, 42, 91, 0.4);
   --shadow-pop: 0 8px 24px -8px rgba(22, 33, 61, 0.18);
 
   /* Type scale (§3). */
   --text-display: 36px;
   --text-display--line-height: 40px;
-  --text-display--font-weight: 600;
-  --text-h1: 26px;
-  --text-h1--line-height: 34px;
-  --text-h1--font-weight: 600;
+  --text-display--font-weight: 800;
+  --text-h1: 30px;
+  --text-h1--line-height: 38px;
+  --text-h1--font-weight: 800;
   --text-h2: 21px;
   --text-h2--line-height: 30px;
-  --text-h2--font-weight: 600;
+  --text-h2--font-weight: 700;
   --text-h3: 18px;
   --text-h3--line-height: 26px;
-  --text-h3--font-weight: 600;
+  --text-h3--font-weight: 700;
   --text-body: 17px;
   --text-body--line-height: 26px;
   --text-ui: 16px;
@@ -100,6 +108,20 @@
   --text-sm--line-height: 24px;
   --text-base: 17px;
   --text-base--line-height: 26px;
+}
+
+/* Headings use Plus Jakarta Sans; a font-* utility (e.g. font-mono on a case number) still wins. */
+@layer base {
+  .text-display, .text-h1, .text-h2, .text-h3 { font-family: var(--font-display); letter-spacing: -0.02em; }
+}
+
+/* Hand-written tables: light header row with rounded ends, hairline between rows (matches DataTable). */
+@layer components {
+  .table-soft { border-collapse: separate; border-spacing: 0; }
+  .table-soft th { background: var(--color-navy-50); }
+  .table-soft th:first-child { border-radius: 12px 0 0 12px; }
+  .table-soft th:last-child { border-radius: 0 12px 12px 0; }
+  .table-soft tbody tr + tr > td { border-top: 1px solid var(--color-paper); }
 }
 
 /* The floating sidebar is a rounded navy panel ("Soft" layout); the mobile drawer is unchanged. */

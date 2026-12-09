@@ -103,6 +103,9 @@ carries a direct label or a legend with a pattern distinction.
 
   --shadow-sheet: 0 14px 34px -20px rgba(27,42,91,.28);
   --shadow-pop:   0 8px 24px -8px rgba(22,33,61,.18);
+  --shadow-control: 0 8px 20px -16px rgba(27,42,91,.4); /* outline buttons */
+
+  --color-pending-chip: #F5C66B; /* sidebar count badge on navy */
 }
 ```
 
@@ -122,19 +125,20 @@ approved `#3FB28D`, pending `#E0A44A`, rejected `#E0707A`, redacted `#9A8BE0`.
 | Role | Family | Why |
 |---|---|---|
 | Interface + body | **Atkinson Hyperlegible Next** | designed by the Braille Institute for low-vision readers: unambiguous letterforms (I/l/1, O/0, rn/m), open counters, tabular figures (`tnum`) and ₹. Chosen because the client asked for a face that elderly trustees and applicants read easily (Nov 2026; replaced IBM Plex Sans) |
+| Headings and figures | **Plus Jakarta Sans** (600–800) | page titles, sheet titles, stat-card values and money (`font-display`), letter-spacing −0.02em. Matches the Soft artboards (Dec 2026) |
 | Identifiers and money columns | **IBM Plex Mono** | case numbers, cheque numbers, voucher numbers, person codes and right-aligned amount columns only. Never for labels or body copy. |
 
-Self-host both as woff2 in `public/fonts` (latin + latin-ext; ₹ lives in latin-ext). No runtime Google Fonts request.
+Self-host all as woff2 in `public/fonts` (latin + latin-ext; ₹ lives in latin-ext). No runtime Google Fonts request.
 PDFs use static TTF instances of the same faces in `src/lib/pdf/fonts` (react-pdf cannot read woff2).
 
 ### Scale
 
 | Token | Size / line-height | Weight | Use |
 |---|---|---|---|
-| `display` | 36 / 40 | 600 | the amount on a case header, dashboard hero figures |
-| `h1` | 26 / 34 | 600 | page title |
-| `h2` | 21 / 30 | 600 | section title |
-| `h3` | 18 / 26 | 600 | sheet title, dialog title |
+| `display` | 36 / 40 | 800 | the amount on a case header, dashboard hero figures |
+| `h1` | 30 / 38 | 800 | page title |
+| `h2` | 21 / 30 | 700 | section title |
+| `h3` | 18 / 26 | 700 | sheet title, dialog title |
 | `body` | 17 / 26 | 400 | prose, form values |
 | `ui` | 16 / 24 | 400/500 | table cells, inputs, buttons, nav |
 | `label` | 15 / 20 | 500 | field labels, in sentence case |
@@ -144,7 +148,9 @@ PDFs use static TTF instances of the same faces in `src/lib/pdf/fonts` (react-pd
 
 The scale was raised ~2px across the board for older readers (Nov 2026). Tailwind's `text-xs/sm/base`
 (used only inside `components/ui`) are mapped to caption/ui/body so shadcn primitives follow it. Table
-rows are 48px (40px compact).
+rows are 44px with 15px text; the header is a light navy-50 pill row with rounded ends
+(`.table-soft` for hand-written tables). Case and voucher numbers are 14px semibold blue
+links; receipt numbers are red, as in the receipt book.
 
 Rules:
 - `font-variant-numeric: tabular-nums` on every numeric column, amount and date.
@@ -166,6 +172,10 @@ Rules:
 | Sheet, dialog, popover | 22px |
 | Avatar / person code chip | full |
 
+Controls: buttons, inputs and selects are 48px high (`h-12`), buttons pill-shaped and bold;
+small buttons 36px; icon buttons 44px round. Outline buttons are white with a navy-100 ring and
+`--shadow-control`.
+
 Elevation: `--shadow-sheet` on sheets (a soft navy-tinted drop; sheets have no border),
 `--shadow-pop` on popovers/dialogs/dropdowns. There is no third level.
 
@@ -178,14 +188,21 @@ as a `data-density` attribute on `<html>`. Clerks doing bulk entry will use comp
 
 ```
 ┌──────────────┬────────────────────────────────────────────────────────┐
-│              │  Topbar 56px  [FY ▾] [⌘K search] [Meeting mode ⦿] [🔔] │
-│  Sidebar     ├────────────────────────────────────────────────────────┤
-│  264px       │  Page header: title · meta · primary action            │
+│              │  Page title · meta     [search][FY ▾][Meeting ⦿][🔔]   │
+│  Sidebar     │                                   (top bar, ≥1280 only)│
+│  272px       │  Actions row                                           │
 │  (collapse   │  ──────────────────────────────────────────────────    │
-│   → 68px)    │  Content, max-width 1440, gutter 32 (24 under 1024)    │
+│   → 68px)    │  Content, max-width 1240, gutter 32 (24 under 1280)    │
 │              │                                                        │
 └──────────────┴────────────────────────────────────────────────────────┘
 ```
+
+The top bar sits in the top-right corner beside the page title at ≥1280 (search 300px); the
+title block reserves its width through `--topbar-w`. Below 1280 it is a row above the title with
+a menu button, and search collapses to a round button on phones.
+
+Filters sit in a white sheet with bold 14px labels above each control. Stat cards carry an icon
+in a tinted circle, a 26px extrabold value, the label, and an optional note chip.
 
 Grid: 12 columns, 24px gutter. Case detail is 8 + 4 (main + history rail), collapsing to a
 single column under 1280. Forms are a 2-column field grid at ≥1024, single column below.

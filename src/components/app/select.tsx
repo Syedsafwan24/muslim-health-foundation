@@ -157,7 +157,7 @@ export const Select = forwardRef<HTMLSelectElement, Props>(function Select(
             disabled={disabled}
             onKeyDown={(e) => { if (e.key === "ArrowDown" && !open) { e.preventDefault(); onOpenChange(true); } }}
             className={cn(
-              "flex h-10 w-full items-center justify-between gap-2 rounded-control border border-rule bg-sheet px-3 text-left text-ui text-navy-900 transition-colors duration-[120ms]",
+              "flex h-12 w-full items-center justify-between gap-2 rounded-control border border-rule bg-sheet px-3.5 text-left text-ui text-navy-900 transition-colors duration-[120ms]",
               "hover:border-navy-200 focus-visible:border-info disabled:cursor-not-allowed disabled:bg-navy-50 aria-[invalid=true]:border-rejected data-[state=open]:border-info",
               className,
             )}

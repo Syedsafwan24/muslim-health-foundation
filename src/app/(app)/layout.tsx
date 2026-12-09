@@ -45,20 +45,28 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       ].filter(Boolean) as NavItem[],
     },
   ].filter((g) => g.items.length);
-  const footer = [
+  const admin = [
     can(ctx, "audit.read") && { href: "/activity", label: "Activity log", icon: "activity" },
     can(ctx, "settings.read") && { href: "/settings", label: "Settings", icon: "settings" },
   ].filter(Boolean) as NavItem[];
+  if (admin.length) groups.push({ label: "Admin", items: admin });
 
   const bannerReason = ctx.meetingMode ? (ctx.globalMeetingMode ? "global" : ctx.hideCases ? "cases" : "account") : null;
 
   return (
-    <SidebarProvider defaultOpen={sidebarOpen} style={{ "--sidebar-width": "16.5rem", "--sidebar-width-icon": "4.25rem" } as React.CSSProperties}>
-      <AppSidebar groups={groups} footer={footer} user={{ name: ctx.name, role: ROLE_LABEL[ctx.role] }} />
+    <SidebarProvider defaultOpen={sidebarOpen} style={{ "--sidebar-width": "17rem", "--sidebar-width-icon": "4.25rem" } as React.CSSProperties}>
+      <AppSidebar groups={groups} user={{ name: ctx.name, role: ROLE_LABEL[ctx.role] }} />
       <SidebarInset className="min-w-0 bg-paper">
-        <Topbar fy={ctx.fy} years={(await listFiscalYears()).map((y) => y.code)} canToggleMeetingMode={can(ctx, "meetingMode.toggle")} globalMeetingMode={ctx.globalMeetingMode} notices={counts.notices} />
         {bannerReason && <MeetingModeBanner reason={bannerReason} />}
-        <main id="main" className="mx-auto w-full max-w-[1440px] px-6 py-6 lg:px-8">{children}</main>
+        {/* The top bar sits in the page's top-right corner on wide screens, beside the page title (PageHeader
+            keeps --topbar-w clear); below xl it is its own row. */}
+        <div
+          className="relative mx-auto w-full max-w-[1240px] px-4 pt-3 pb-10 sm:px-6 xl:px-8 xl:pt-[22px]"
+          style={{ "--topbar-w": can(ctx, "meetingMode.toggle") ? "44rem" : "33rem" } as React.CSSProperties}
+        >
+          <Topbar fy={ctx.fy} years={(await listFiscalYears()).map((y) => y.code)} canToggleMeetingMode={can(ctx, "meetingMode.toggle")} globalMeetingMode={ctx.globalMeetingMode} notices={counts.notices} />
+          <main id="main">{children}</main>
+        </div>
       </SidebarInset>
     </SidebarProvider>
   );

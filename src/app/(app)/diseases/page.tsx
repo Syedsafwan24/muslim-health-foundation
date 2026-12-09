@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
-import { Stethoscope } from "lucide-react";
+import { Stethoscope, Activity, FileText, IndianRupee, UserRound } from "lucide-react";
 import { getViewContext } from "@/lib/auth/context";
 import { can } from "@/lib/auth/permissions";
 import { diseaseRows } from "@/lib/db/queries/analytics";
 import { readParams, type SearchParams } from "@/lib/params";
 import { formatINR } from "@/lib/money";
-import { EmptyState, MoneyText, PageHeader, Pill, StatCard } from "@/components/app/bits";
+import { EmptyState, MoneyText, PageHeader, Pill, SheetPanel, StatCard } from "@/components/app/bits";
+import { HBars } from "@/components/app/charts";
 import { DataTable } from "@/components/app/data-table";
 import { ExportButton } from "@/components/app/export-button";
 import { FilterBar } from "@/components/app/filter-bar";
@@ -16,6 +17,10 @@ export default async function DiseasesPage({ searchParams }: { searchParams: Sea
   const ctx = await getViewContext();
   const p = await readParams(searchParams);
   const { rows, categories, totals } = await diseaseRows(ctx, { q: p.str("q"), categoryId: p.str("category"), chronic: p.flag("chronic"), withCases: p.flag("withCases") });
+  // Paid per category for the bars panel (rows already carry this FY's totals).
+  const byCategory = [...rows.reduce((m, d) => m.set(d.categoryName, (m.get(d.categoryName) ?? 0n) + d.totalPaise), new Map<string, bigint>())]
+    .filter(([, paise]) => paise > 0n)
+    .sort((a, b) => (b[1] > a[1] ? 1 : -1));
   return (
     <>
       <PageHeader
@@ -24,11 +29,16 @@ export default async function DiseasesPage({ searchParams }: { searchParams: Sea
         actions={can(ctx, "reports.export") && <ExportButton name="diseases" />}
       />
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label={`Diseases · ${rows.filter((d) => d.cases > 0).length} with cases this FY`} value={rows.length.toLocaleString("en-IN")} />
-        <StatCard label="Cases (FY)" value={totals.cases.toLocaleString("en-IN")} />
-        <StatCard label="Patients (FY)" value={totals.patients.toLocaleString("en-IN")} />
-        <StatCard label="Paid (FY)" value={formatINR(totals.paidPaise)} rule="approved" />
+        <StatCard icon={Activity} label="Diseases" delta={`${rows.filter((d) => d.cases > 0).length} with cases this FY`} value={rows.length.toLocaleString("en-IN")} />
+        <StatCard icon={FileText} label="Cases (FY)" value={totals.cases.toLocaleString("en-IN")} />
+        <StatCard icon={UserRound} label="Patients (FY)" value={totals.patients.toLocaleString("en-IN")} />
+        <StatCard icon={IndianRupee} label="Paid (FY)" value={formatINR(totals.paidPaise)} rule="approved" />
       </div>
+      {byCategory.length > 0 && (
+        <SheetPanel title="Paid by category (FY)" action={<span className="text-caption text-slate-body">{byCategory.length} of {categories.length} categories have payments this FY</span>} className="mb-[22px]">
+          <HBars data={byCategory.map(([name, paise]) => ({ name, amount: Number(paise / 100n) }))} label="Bar chart of amount paid by disease category this fiscal year" />
+        </SheetPanel>
+      )}
       <FilterBar
         filters={[
           { name: "q", label: "Search", type: "search", placeholder: "Disease name" },
@@ -59,8 +69,8 @@ export default async function DiseasesPage({ searchParams }: { searchParams: Sea
             category: d.categoryName,
             patients: d.patients,
             cases: d.cases,
-            paid: <MoneyText paise={d.totalPaise} className="font-mono" />,
-            average: <MoneyText paise={d.averagePaise} className="font-mono" />,
+            paid: <MoneyText paise={d.totalPaise} />,
+            average: <MoneyText paise={d.averagePaise} />,
           },
         }))}
         empty={<EmptyState icon={Stethoscope}>No diseases match these filters.</EmptyState>}

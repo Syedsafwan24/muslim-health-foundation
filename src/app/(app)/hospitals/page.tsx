@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Building2 } from "lucide-react";
+import { Building2, Clock, FileText, IndianRupee } from "lucide-react";
 import type { HospitalType } from "@prisma/client";
 import { getViewContext } from "@/lib/auth/context";
 import { can } from "@/lib/auth/permissions";
@@ -33,10 +33,10 @@ export default async function HospitalsPage({ searchParams }: { searchParams: Se
         </>}
       />
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label={`Hospitals · ${rows.filter((h) => h.cases > 0).length} with cases this FY`} value={rows.length.toLocaleString("en-IN")} />
-        <StatCard label="Cases (FY)" value={sum("cases").toLocaleString("en-IN")} />
-        <StatCard label="Paid (FY)" value={formatINR(rows.reduce((s, h) => s + h.paidPaise, 0n))} rule="approved" />
-        <StatCard label="Cheques not yet cleared" value={sum("pendingCheques").toLocaleString("en-IN")} rule="pending" />
+        <StatCard icon={Building2} label="Hospitals" delta={`${rows.filter((h) => h.cases > 0).length} with cases this FY`} value={rows.length.toLocaleString("en-IN")} />
+        <StatCard icon={FileText} label="Cases (FY)" value={sum("cases").toLocaleString("en-IN")} />
+        <StatCard icon={IndianRupee} label="Paid (FY)" value={formatINR(rows.reduce((s, h) => s + h.paidPaise, 0n))} rule="approved" />
+        <StatCard icon={Clock} label="Cheques not yet cleared" value={sum("pendingCheques").toLocaleString("en-IN")} rule="pending" />
       </div>
       <FilterBar
         filters={[
@@ -65,12 +65,17 @@ export default async function HospitalsPage({ searchParams }: { searchParams: Se
           tone: h.isActive ? undefined : "muted",
           sort: { name: h.name, type: HOSPITAL_TYPE[h.type], city: h.city, cases: h.cases, patients: h.patients, paid: Number(h.paidPaise), pending: h.pendingCheques },
           cells: {
-            name: <span className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium">{h.name}{h.isEmpanelled && <Pill tone="approved">Empanelled</Pill>}{!h.isActive && <Pill tone="slate">Inactive</Pill>}</span>,
+            name: (
+              <span className="flex items-center gap-2.5">
+                <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-[12px] bg-navy-50 text-navy-700"><Building2 className="size-[18px]" /></span>
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-1 font-bold">{h.name}{h.isEmpanelled && <Pill tone="approved">Empanelled</Pill>}{!h.isActive && <Pill tone="slate">Inactive</Pill>}</span>
+              </span>
+            ),
             type: HOSPITAL_TYPE[h.type],
             city: h.city ?? "—",
             cases: h.cases,
             patients: h.patients,
-            paid: <MoneyText paise={h.paidPaise} className="font-mono" />,
+            paid: <MoneyText paise={h.paidPaise} />,
             pending: h.pendingCheques || "—",
           },
         }))}

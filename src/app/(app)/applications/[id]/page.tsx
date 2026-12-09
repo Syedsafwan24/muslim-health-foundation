@@ -53,6 +53,7 @@ export default async function CasePage({ params, searchParams }: { params: Promi
   return (
     <>
       <PageHeader
+        actionsAlign="start"
         back={{ href: "/applications", label: "Applications" }}
         title={<span className="font-mono">{a.caseNo}</span>}
         meta={
@@ -131,7 +132,7 @@ export default async function CasePage({ params, searchParams }: { params: Promi
             key={t.id}
             href={`/applications/${a.id}${t.id === "application" ? "" : `?tab=${t.id}`}`}
             aria-current={tab === t.id ? "page" : undefined}
-            className={`rounded-full px-4 py-2 text-ui font-medium whitespace-nowrap ${tab === t.id ? "bg-navy-700 text-white [&>span]:text-white/75" : "text-slate-body hover:bg-navy-50 hover:text-navy-900"}`}
+            className={`rounded-full px-4 py-2 text-ui font-bold whitespace-nowrap ${tab === t.id ? "bg-navy-700 text-white [&>span]:text-white/75" : "text-slate-body hover:bg-navy-50 hover:text-navy-900"}`}
           >
             {t.label}
             {t.id === "documents" && <span className="ml-1.5 text-caption tabular-nums text-slate-body">{a.attachments.length}</span>}
@@ -172,9 +173,12 @@ function whatsappLink(a: A): string | null {
 
 function Stat({ label, value, rule = "navy", small, sub }: { label: string; value: string; rule?: "navy" | "info" | "approved"; small?: boolean; sub?: string | null }) {
   return (
-    <SheetPanel rule={rule} bodyClassName="px-4 py-3 sm:px-5 sm:py-4">
-      <div className={small ? "text-h3 text-navy-900 sm:text-h2" : "text-h2 tabular-nums text-navy-900 [overflow-wrap:anywhere] sm:text-h1 2xl:text-display"}>{value}</div>
-      <div className="mt-1 text-label text-slate-body">{sub ? `${label} · ${sub}` : label}</div>
+    <SheetPanel className="h-full" bodyClassName="px-4 py-4 sm:px-5 sm:py-5">
+      <div className={small ? "font-display text-h3 font-extrabold text-navy-900 sm:text-[20px] sm:leading-7" : "font-display text-h2 font-extrabold tabular-nums tracking-[-0.02em] text-navy-900 [overflow-wrap:anywhere] sm:text-[28px] sm:leading-9"}>{value}</div>
+      <div className="mt-1.5 flex items-center gap-2 text-caption text-slate-body">
+        <span aria-hidden className={`size-2 shrink-0 rounded-full ${rule === "approved" ? "bg-approved" : rule === "info" ? "bg-info" : "bg-navy-700"}`} />
+        {sub ? `${label} · ${sub}` : label}
+      </div>
     </SheetPanel>
   );
 }
@@ -322,11 +326,11 @@ async function PaymentsTab({ a, canPay, canManage }: { a: A; canPay: boolean; ca
           <p className="px-5 py-6 text-body text-slate-body">{canPay ? "No payments yet. Record the first payment below." : "No payments yet."}</p>
         ) : (
           <div className="relative overflow-x-auto">
-            <table className="w-full text-ui">
+            <table className="table-soft w-full text-ui">
               <caption className="sr-only">Payments</caption>
-              <thead className="bg-navy-50 text-left text-slate-body">
+              <thead className="text-left text-slate-body">
                 <tr>
-                  {["Voucher", "Date", "Mode", "Cheque / ref", "Payee", "Towards", "Amount", "Status", ""].map((h) => <th key={h} scope="col" className={`px-3 py-2.5 text-label font-medium ${h === "Amount" ? "text-right" : ""}`}>{h}</th>)}
+                  {["Voucher", "Date", "Mode", "Cheque / ref", "Payee", "Towards", "Amount", "Status", ""].map((h) => <th key={h} scope="col" className={`px-3 py-3 text-caption font-semibold whitespace-nowrap ${h === "Amount" ? "text-right" : ""}`}>{h}</th>)}
                 </tr>
               </thead>
               <tbody>
@@ -380,21 +384,26 @@ async function HistoryTab({ id, masked }: { id: string; masked: boolean }) {
   const ctx = await getViewContext();
   const items = await getApplicationHistory(ctx, id, masked);
   return (
-    <SheetPanel title="History" bodyClassName="p-0">
-      <ol className="relative">
+    <SheetPanel title="History" bodyClassName="px-5 pt-2 pb-5 sm:px-6">
+      <ol>
         {items.map((h, i) => (
-          <li key={i} className={`flex gap-4 border-b border-rule px-5 py-3 last:border-b-0 ${h.highlight ? "bg-redacted-bg" : ""}`}>
-            <time className="w-40 shrink-0 text-caption text-slate-body">{fmtDateTime(h.at)}</time>
-            <div className="min-w-0 text-ui">
+          <li key={i} className={`grid grid-cols-[minmax(0,7.5rem)_1.25rem_1fr] gap-x-3 rounded-control sm:grid-cols-[9rem_1.25rem_1fr] ${h.highlight ? "bg-redacted-bg" : ""}`}>
+            <time className="pt-0.5 pb-5 text-caption text-slate-body tabular-nums">{fmtDateTime(h.at)}</time>
+            {/* Timeline: a dot per entry on a thin line that stops at the last one. */}
+            <span aria-hidden className="relative flex justify-center">
+              {i < items.length - 1 && <span className="absolute top-3 bottom-0 w-0.5 bg-navy-100" />}
+              <span className={`relative mt-1.5 size-2.5 rounded-full ${i === items.length - 1 && h.kind !== "status" ? "bg-approved" : "bg-navy-700"}`} />
+            </span>
+            <div className="min-w-0 pb-5 text-ui">
               {h.kind === "status" ? (
                 <p>
                   {STATUS_LABEL[h.action as keyof typeof STATUS_LABEL] ? <StatusBadge status={h.action as keyof typeof STATUS_LABEL} /> : null}
                   {h.actor && <span className="ml-2 text-slate-body">by {h.actor}</span>}
                 </p>
               ) : (
-                <p className={h.highlight ? "font-medium text-redacted" : ""}>
+                <p className={h.highlight ? "font-bold text-redacted" : "font-bold text-navy-900"}>
                   {h.action === "REVEAL_IDENTITY" ? `Identity revealed by ${h.actor ?? "—"}` : h.text || AUDIT_ACTION[h.action as keyof typeof AUDIT_ACTION]}
-                  {h.action !== "REVEAL_IDENTITY" && h.actor && <span className="ml-2 text-slate-body">by {h.actor}</span>}
+                  {h.action !== "REVEAL_IDENTITY" && h.actor && <span className="ml-2 font-normal text-slate-body">by {h.actor}</span>}
                 </p>
               )}
               {h.reason && <p className="mt-0.5 text-slate-body">{h.reason}</p>}

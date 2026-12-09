@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Receipt } from "lucide-react";
+import { Receipt, List, Percent, Tag, Wallet } from "lucide-react";
 import { requirePage } from "@/lib/auth/context";
 import { can } from "@/lib/auth/permissions";
 import { expenseFilters, listExpenses } from "@/lib/db/queries/donations";
@@ -9,7 +9,7 @@ import { readParams, type SearchParams } from "@/lib/params";
 import { fmtDate } from "@/lib/fy";
 import { formatINR } from "@/lib/money";
 import { AMOUNT_BANDS, EXPENSE_CATEGORY, options, PAYMENT_MODE } from "@/lib/labels";
-import { EmptyState, MoneyText, PageHeader, SheetPanel, StatCard } from "@/components/app/bits";
+import { EmptyState, MoneyText, PageHeader, Pill, SheetPanel, StatCard } from "@/components/app/bits";
 import { DataTable } from "@/components/app/data-table";
 import { ExportButton } from "@/components/app/export-button";
 import { FilterBar } from "@/components/app/filter-bar";
@@ -50,10 +50,10 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Sea
         </>}
       />
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Spent" value={formatINR(s.spentPaise)} rule="approved" />
-        <StatCard label="Expenses" value={s.count.toLocaleString("en-IN")} rule="info" />
-        <StatCard label="Top category" value={s.top ? EXPENSE_CATEGORY[s.top.category] : "—"} delta={s.top ? formatINR(s.top.paise) : undefined} rule="pending" />
-        <StatCard label="Average expense" value={formatINR(s.averagePaise)} />
+        <StatCard icon={Wallet} label="Spent" value={formatINR(s.spentPaise)} rule="approved" />
+        <StatCard icon={List} label="Expenses" value={s.count.toLocaleString("en-IN")} rule="info" />
+        <StatCard icon={Tag} label="Top category" value={s.top ? EXPENSE_CATEGORY[s.top.category] : "—"} delta={s.top ? formatINR(s.top.paise) : undefined} rule="pending" />
+        <StatCard icon={Percent} label="Average expense" value={formatINR(s.averagePaise)} />
       </div>
       {data.byCategory.length > 0 && (
         <SheetPanel title="By category" className="mb-6">
@@ -89,14 +89,14 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Sea
         rows={data.rows.map((e) => ({
           id: e.id,
           cells: {
-            voucher: <span className="font-mono text-mono-sm">{e.voucherNo}</span>,
+            voucher: <span className="whitespace-nowrap text-[14px] font-semibold tracking-[0.01em] tabular-nums">{e.voucherNo}</span>,
             date: <time>{fmtDate(e.expenseDate)}</time>,
             category: EXPENSE_CATEGORY[e.category],
             description: e.description,
             paidTo: e.paidTo ?? "—",
             mode: PAYMENT_MODE[e.mode],
-            fund: e.fundName,
-            amount: <MoneyText paise={e.amountPaise} className="font-mono" />,
+            fund: <Pill tone={/zakat/i.test(e.fundName) ? "pending" : /general/i.test(e.fundName) ? "info" : "redacted"}>{e.fundName}</Pill>,
+            amount: <MoneyText paise={e.amountPaise} />,
           },
         }))}
         footer={<>{data.total.toLocaleString("en-IN")} expenses · {formatINR(s.spentPaise)} spent</>}

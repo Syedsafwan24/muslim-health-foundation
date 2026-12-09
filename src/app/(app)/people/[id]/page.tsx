@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AlertTriangle, EyeOff } from "lucide-react";
+import { AlertTriangle, EyeOff, FileText, IndianRupee } from "lucide-react";
 import { requirePage } from "@/lib/auth/context";
 import { can } from "@/lib/auth/permissions";
 import { getPerson } from "@/lib/db/queries/people";
@@ -9,7 +9,7 @@ import { masterOptions } from "@/lib/db/queries/admin";
 import { fmtDate } from "@/lib/fy";
 import { formatINR } from "@/lib/money";
 import { GENDER, ID_TYPE, MARITAL, spouseLabel } from "@/lib/labels";
-import { AliasChip, Field, MoneyText, PageHeader, SheetPanel, StatCard, StatusBadge } from "@/components/app/bits";
+import { AliasChip, Field, MoneyText, PageHeader, Pill, SheetPanel, StatCard, StatusBadge } from "@/components/app/bits";
 import { PersonTools } from "./person-tools";
 import { DeleteButton } from "@/components/app/delete-button";
 
@@ -21,19 +21,19 @@ function CaseTable({ rows, empty }: { rows: Case[]; empty: string }) {
   if (!rows.length) return <p className="px-5 py-6 text-ui text-slate-body">{empty}</p>;
   return (
     <div className="relative overflow-x-auto">
-      <table className="w-full text-ui">
-        <thead className="bg-navy-50 text-left text-slate-body">
-          <tr>{["Case no", "Date", "Disease", "Hospital", "Requested", "Paid", "Status"].map((h) => <th key={h} scope="col" className={`px-3 py-2.5 text-label font-medium ${["Requested", "Paid"].includes(h) ? "text-right" : ""}`}>{h}</th>)}</tr>
+      <table className="table-soft w-full text-ui">
+        <thead className="text-left text-slate-body">
+          <tr>{["Case no", "Date", "Disease", "Hospital", "Requested", "Paid", "Status"].map((h) => <th key={h} scope="col" className={`px-3 py-3 text-caption font-semibold whitespace-nowrap ${["Requested", "Paid"].includes(h) ? "text-right" : ""}`}>{h}</th>)}</tr>
         </thead>
         <tbody>
           {rows.map((c) => (
-            <tr key={c.id} className="h-[var(--row-h)] border-b border-rule last:border-b-0">
-              <td className="px-3 font-mono text-mono-sm"><Link href={`/applications/${c.id}`} className="hover:underline">{c.caseNo}</Link></td>
-              <td className="px-3"><time>{fmtDate(c.applicationDate)}</time></td>
+            <tr key={c.id} className="h-11">
+              <td className="px-3 py-2"><Link href={`/applications/${c.id}`} className="text-[14px] font-semibold tracking-[0.01em] whitespace-nowrap tabular-nums text-info hover:underline">{c.caseNo}</Link></td>
+              <td className="px-3 whitespace-nowrap"><time>{fmtDate(c.applicationDate)}</time></td>
               <td className="px-3">{c.diseaseName ?? "—"}</td>
               <td className="px-3">{c.hospitalName ?? "—"}</td>
-              <td className="px-3 text-right font-mono"><MoneyText paise={c.requestedPaise} /></td>
-              <td className="px-3 text-right font-mono"><MoneyText paise={c.paidPaise} /></td>
+              <td className="px-3 text-right"><MoneyText paise={c.requestedPaise} /></td>
+              <td className="px-3 text-right"><MoneyText paise={c.paidPaise} /></td>
               <td className="px-3"><StatusBadge status={c.status} /></td>
             </tr>
           ))}
@@ -55,6 +55,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
     <>
       <PageHeader
         back={{ href: "/patients", label: "Patients" }}
+        tile={p.isRedacted ? undefined : p.fullName.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase()}
         title={p.isRedacted ? <AliasChip code={p.personCode} className="text-h2" /> : p.fullName}
         meta={<><span className="font-mono">{p.personCode}</span>{!p.isRedacted && p.isDeceased && <span>· Deceased</span>}</>}
         actions={!p.isRedacted ? (
@@ -71,20 +72,20 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
         </div>
       )}
       <div className="grid gap-4 sm:grid-cols-3">
-        <StatCard label="Aid received, lifetime" value={formatINR(d.lifetimePaise)} rule="approved" />
-        <StatCard label={`Aid received, FY ${ctx.fy}`} value={formatINR(d.fyPaise)} rule="info" />
-        <StatCard label="Cases" value={String(d.lifetimeCases)} />
+        <StatCard icon={IndianRupee} label="Aid received, lifetime" value={formatINR(d.lifetimePaise)} rule="approved" />
+        <StatCard icon={IndianRupee} label={`Aid received, FY ${ctx.fy}`} value={formatINR(d.fyPaise)} rule="info" />
+        <StatCard icon={FileText} label="Cases" value={String(d.lifetimeCases)} />
       </div>
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-12">
-        <SheetPanel title="Identity" className="xl:col-span-4" rule={p.isRedacted ? "redacted" : "navy"}>
+      <div className="mt-[22px] space-y-[22px]">
+        <SheetPanel title="Identity" rule={p.isRedacted ? "redacted" : "info"}>
           {p.isRedacted ? (
             <div className="space-y-2 text-body">
               <p>{[p.gender && GENDER[p.gender], p.ageBand, MARITAL[p.maritalStatus]].filter(Boolean).join(" · ")}</p>
               <p className="flex items-center gap-1.5 text-label text-redacted"><EyeOff aria-hidden className="size-3.5" /> Identity hidden</p>
             </div>
           ) : (
-            <dl className="space-y-3">
+            <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
               <Field label="Father name">{p.fatherName}</Field>
               <Field label={spouseLabel(p.gender)}>{p.husbandName}</Field>
               <Field label="Marital status">{MARITAL[p.maritalStatus]}</Field>
@@ -98,10 +99,8 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
             </dl>
           )}
         </SheetPanel>
-        <div className="space-y-6 xl:col-span-8">
-          <SheetPanel title="Cases as patient" bodyClassName="p-0"><CaseTable rows={d.asPatient} empty="Never the patient on a case." /></SheetPanel>
-          <SheetPanel title="Cases as applicant" bodyClassName="p-0"><CaseTable rows={d.asApplicant} empty="Never the applicant on a case." /></SheetPanel>
-        </div>
+        <SheetPanel title="Cases as patient" action={<Pill tone="slate">{d.asPatient.length}</Pill>}><CaseTable rows={d.asPatient} empty="Never the patient on a case." /></SheetPanel>
+        <SheetPanel title="Cases as applicant" action={<Pill tone="slate">{d.asApplicant.length}</Pill>}><CaseTable rows={d.asApplicant} empty="Never the applicant on a case." /></SheetPanel>
       </div>
     </>
   );

@@ -385,7 +385,7 @@ function PersonBlock({ form, block, known, onPick, onClear }: {
         </div>
       )}
       {!personId && <p className="flex items-center gap-2 text-label text-slate-body"><UserPlus className="size-4" aria-hidden /> Or add a new person</p>}
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
         <FormField id={id("fullName")} label={`Name of the ${who.toLowerCase()}`} error={e.fullName?.message} required>
           <TextInput id={id("fullName")} autoComplete="off" {...register(f("fullName"))} invalid={!!e.fullName} />
         </FormField>
@@ -398,7 +398,7 @@ function PersonBlock({ form, block, known, onPick, onClear }: {
         <FormField id={id("addressLine")} label={`${who} address`} error={e.addressLine?.message} required={req("addressLine")}>
           <TextInput id={id("addressLine")} autoComplete="off" {...register(f("addressLine"))} invalid={!!e.addressLine} />
         </FormField>
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:col-span-2">
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:col-span-2 xl:col-span-3">
           <FormField id={id("maritalStatus")} label="Marital status" className="col-span-2 sm:col-span-1">
             <Select id={id("maritalStatus")} {...register(f("maritalStatus"))} options={options(MARITAL)} />
           </FormField>

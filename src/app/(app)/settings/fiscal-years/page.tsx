@@ -14,7 +14,7 @@ export default async function FiscalYearsSettings() {
   const canWrite = can(ctx, "settings.write");
   const years = await fiscalYearOverview();
   const suggestion = await suggestNextYear();
-  const th = "px-3 py-2.5 text-label font-medium";
+  const th = "px-3 py-3 text-caption font-semibold whitespace-nowrap";
   // The last day shown is 31 March: endsOn is the next 1 April (exclusive).
   const lastDay = (d: Date) => fmtDate(new Date(d.getTime() - 864e5));
   const lastDayInput = (d: Date) => toDateInput(new Date(d.getTime() - 864e5));
@@ -24,9 +24,9 @@ export default async function FiscalYearsSettings() {
         The super admin sets each fiscal year&apos;s first and last day. Cases, payments, donations and expenses are placed in the year their date falls in,
         and can only be recorded in a year that has been started and is not closed. Case, voucher, receipt and expense numbers restart with each year.
       </p>
-      <div className="relative overflow-x-auto"><table className="w-full min-w-[760px] text-ui">
+      <div className="relative overflow-x-auto"><table className="table-soft w-full min-w-[760px] text-ui">
         <caption className="sr-only">Fiscal years</caption>
-        <thead className="bg-navy-50 text-left text-slate-body">
+        <thead className="text-left text-slate-body">
           <tr>
             <th className={th}>Year</th><th className={th}>Dates</th><th className={th}>Status</th>
             <th className={`${th} text-right`}>Cases</th><th className={`${th} text-right`}>Payments</th><th className={`${th} text-right`}>Donations</th>

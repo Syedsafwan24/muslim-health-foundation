@@ -33,7 +33,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Sear
     <>
       <PageHeader title="Reports" meta={<>{REPORTS[key].label} · {period.label}</>} />
       <div className="grid gap-6 lg:grid-cols-[240px_1fr]">
-        <nav aria-label="Reports" className="lg:sticky lg:top-20 lg:self-start">
+        <nav aria-label="Reports" className="rounded-sheet bg-sheet p-2.5 shadow-sheet lg:sticky lg:top-6 lg:self-start">
           <ol className="space-y-1">
             {(Object.keys(REPORTS) as ReportKey[]).map((k, i) => {
               const ok = allowed.includes(k);
@@ -41,11 +41,11 @@ export default async function ReportsPage({ searchParams }: { searchParams: Sear
                 <li key={k}>
                   {ok ? (
                     <Link href={`/reports?r=${k}&fy=${fy}`} aria-current={k === key ? "page" : undefined}
-                      className={cn("flex gap-2 rounded-control px-3 py-2 text-ui", k === key ? "bg-navy-700 text-white" : "text-navy-900 hover:bg-navy-50")}>
+                      className={cn("flex min-h-11 items-center gap-2 rounded-[14px] px-3.5 text-ui font-bold", k === key ? "bg-navy-700 text-white" : "text-navy-900 hover:bg-navy-50")}>
                       <span className="tabular-nums opacity-70">{i + 1}.</span>{REPORTS[k].label}
                     </Link>
                   ) : (
-                    <span className="flex gap-2 px-3 py-2 text-ui text-slate-body/60"><span className="tabular-nums">{i + 1}.</span>{REPORTS[k].label}</span>
+                    <span className="flex min-h-11 items-center gap-2 px-3.5 text-ui text-slate-body/60"><span className="tabular-nums">{i + 1}.</span>{REPORTS[k].label}</span>
                   )}
                 </li>
               );
@@ -89,10 +89,10 @@ export default async function ReportsPage({ searchParams }: { searchParams: Sear
                 <p className="px-5 py-6 text-ui text-slate-body">Nothing to report for this period.</p>
               ) : (
                 <div className="relative overflow-x-auto">
-                  <table className="w-full text-ui">
+                  <table className="table-soft w-full text-ui">
                     <caption className="sr-only">{t.title}</caption>
-                    <thead className="sticky top-0 bg-navy-50 text-left text-slate-body">
-                      <tr>{t.columns.map((c) => <th key={c.key} scope="col" className={cn("px-3 py-2.5 text-label font-medium whitespace-nowrap", c.align === "right" && "text-right")}>{c.label}</th>)}</tr>
+                    <thead className="text-left text-slate-body">
+                      <tr>{t.columns.map((c) => <th key={c.key} scope="col" className={cn("px-3 py-3 text-caption font-semibold whitespace-nowrap whitespace-nowrap", c.align === "right" && "text-right")}>{c.label}</th>)}</tr>
                     </thead>
                     <tbody>
                       {t.rows.map((r, i) => (

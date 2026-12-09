@@ -12,12 +12,12 @@ export default async function UsersSettings() {
   const ctx = await requirePage("users.manage");
   const users = await listUsers(ctx);
   const manage = can(ctx, "users.manage");
-  const th = "px-3 py-2.5 text-label font-medium";
+  const th = "px-3 py-3 text-caption font-semibold whitespace-nowrap";
   return (
     <div className="space-y-6">
       <SheetPanel title="Users" bodyClassName="p-0" action={manage && <UserDialog />}>
-        <div className="relative overflow-x-auto"><table className="w-full min-w-[720px] text-ui">
-          <thead className="bg-navy-50 text-left text-slate-body"><tr><th className={th}>Name</th><th className={th}>Email</th><th className={th}>Job</th><th className={th}>Status</th><th className={th}>Last sign-in</th><th className={th}><span className="sr-only">Actions</span></th></tr></thead>
+        <div className="relative overflow-x-auto"><table className="table-soft w-full min-w-[720px] text-ui">
+          <thead className="text-left text-slate-body"><tr><th className={th}>Name</th><th className={th}>Email</th><th className={th}>Job</th><th className={th}>Status</th><th className={th}>Last sign-in</th><th className={th}><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>
             {users.map((u) => (
               <tr key={u.id} className={`h-[var(--row-h)] border-b border-rule ${u.isActive ? "" : "text-slate-body"}`}>

@@ -24,16 +24,16 @@ export default async function FundsPage() {
           Only one fund is active, so every donation and payment is booked to {active[0].name} automatically and no fund selector is shown anywhere else.
         </p>
       )}
-      <div className="space-y-6">
+      <div className="space-y-[22px]">
         {funds.map((f) => (
           <SheetPanel
             key={f.id}
-            rule={f.type === "ZAKAT" ? "zakat" : f.isActive ? "navy" : "none"}
+            rule={f.type === "ZAKAT" ? "zakat" : f.type === "INTEREST" ? "redacted" : f.isActive ? "info" : "none"}
             title={<span className="flex flex-wrap items-center gap-2">{f.name}{!f.isActive && <Pill tone="slate">Inactive</Pill>}{f.isRestricted && <Pill tone="info">Restricted</Pill>}{!f.allowsExpenses && <Pill tone="slate">No expenses</Pill>}</span>}
             action={can(ctx, "funds.write") && <FundDialog initial={{ id: f.id, name: f.name, type: f.type, isRestricted: f.isRestricted, allowsExpenses: f.allowsExpenses, isActive: f.isActive, openingBalancePaise: f.openingPaise, password: "" }} />}
           >
             <FundBar name="Balance" type={f.type} balancePaise={f.balancePaise} committedPct={f.committedPct} low={f.low} />
-            <dl className="mt-5 grid gap-x-6 gap-y-3 sm:grid-cols-5">
+            <dl className="mt-4 grid gap-x-6 gap-y-3 border-t border-paper pt-4 grid-cols-2 sm:grid-cols-5">
               <Field label="Type">{FUND_TYPE[f.type]}</Field>
               <Field label="Opening balance"><MoneyText paise={f.openingPaise} /></Field>
               <Field label={`Donations received FY ${ctx.fy}`}><MoneyText paise={f.fyInflowPaise} /></Field>
