@@ -75,14 +75,14 @@ export default async function DonationPage({ params }: { params: Promise<{ id: s
         }
       >
         <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-3 lg:grid-cols-4">
-          <Field label="Donor"><Link href={`/donations/donors/${d.donor.id}`} className="text-info hover:underline">{d.donor.name}</Link> <span className="font-mono text-caption text-slate-body">{d.donor.donorCode}</span></Field>
+          <Field label="Donor"><Link href={`/donations/donors/${d.donor.id}`} className="text-info underline underline-offset-2 hover:text-navy-900">{d.donor.name}</Link> <span className="font-mono text-caption text-slate-body">{d.donor.donorCode}</span></Field>
           <Field label="Date">{fmtDate(d.donationDate)}</Field>
           <Field label="Fund">{d.fundName}</Field>
           <Field label="Mode">{PAYMENT_MODE[d.mode]}</Field>
           <Field label="Bank">{d.bankName}</Field>
           <Field label="Cheque / reference" mono>{d.chequeNo ?? d.referenceNo}</Field>
           <Field label="Purpose">{d.purposeNote}</Field>
-          <Field label="For case">{d.earmark ? <Link href={`/applications/${d.earmark.id}`} className="font-mono text-info hover:underline">{d.earmark.caseNo}</Link> : null}</Field>
+          <Field label="For case">{d.earmark ? <Link href={`/applications/${d.earmark.id}`} className="font-mono text-info underline underline-offset-2 hover:text-navy-900">{d.earmark.caseNo}</Link> : null}</Field>
           {d.cancelledAt && <Field label="Cancelled">{`${fmtDate(d.cancelledAt)} — ${d.cancelReason ?? ""}`}</Field>}
         </dl>
       </SheetPanel>

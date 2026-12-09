@@ -35,7 +35,7 @@ export const diseasesExport: ListExport = {
   cap: "applications.read",
   run: async (ctx, sp) => {
     const p = await params(sp);
-    const { rows, totals } = await diseaseRows(ctx, { q: p.str("q"), categoryId: p.str("category"), chronic: p.flag("chronic"), withCases: p.flag("withCases") });
+    const { rows, totals } = await diseaseRows(ctx, { q: p.str("q"), categoryId: p.str("category"), chronic: p.flag("chronic"), withCases: !p.flag("all") });
     return {
       title: "Diseases",
       subtitle: `FY ${ctx.fy}`,

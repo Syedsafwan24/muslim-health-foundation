@@ -24,7 +24,7 @@ export default async function PaymentPage({ params }: { params: Promise<{ id: st
       <PageHeader
         back={{ href: "/payments", label: "Payments" }}
         title={<span className="font-mono">{p.voucherNo}</span>}
-        meta={<><PaymentStatusBadge status={p.status} />{p.isReversal && <Pill tone="slate">Reversal entry</Pill>}<span>for case <Link href={`/applications/${p.applicationId}`} className="font-mono text-info hover:underline">{p.caseNo}</Link></span></>}
+        meta={<><PaymentStatusBadge status={p.status} />{p.isReversal && <Pill tone="slate">Reversal entry</Pill>}<span>for case <Link href={`/applications/${p.applicationId}`} className="font-mono text-info underline underline-offset-2 hover:text-navy-900">{p.caseNo}</Link></span></>}
         actions={
           <>
             {!p.isReversal && !p.reversed && p.status !== "CANCELLED" && p.status !== "BOUNCED" && (

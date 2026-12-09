@@ -16,7 +16,8 @@ export const metadata: Metadata = { title: "Diseases" };
 export default async function DiseasesPage({ searchParams }: { searchParams: SearchParams }) {
   const ctx = await getViewContext();
   const p = await readParams(searchParams);
-  const { rows, categories, totals } = await diseaseRows(ctx, { q: p.str("q"), categoryId: p.str("category"), chronic: p.flag("chronic"), withCases: p.flag("withCases") });
+  const { rows, categories, totals } = await diseaseRows(ctx, { q: p.str("q"), categoryId: p.str("category"), chronic: p.flag("chronic"), withCases: !p.flag("all") });
+  const all = p.flag("all");
   // Paid per category for the bars panel (rows already carry this FY's totals).
   const byCategory = [...rows.reduce((m, d) => m.set(d.categoryName, (m.get(d.categoryName) ?? 0n) + d.totalPaise), new Map<string, bigint>())]
     .filter(([, paise]) => paise > 0n)
@@ -29,7 +30,7 @@ export default async function DiseasesPage({ searchParams }: { searchParams: Sea
         actions={can(ctx, "reports.export") && <ExportButton name="diseases" />}
       />
       <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <StatCard icon={Activity} label="Diseases" delta={`${rows.filter((d) => d.cases > 0).length} with cases this FY`} value={rows.length.toLocaleString("en-IN")} />
+        <StatCard icon={Activity} label={all ? "Diseases" : "Diseases with cases"} delta={all ? `${rows.filter((d) => d.cases > 0).length} with cases this FY` : undefined} value={rows.length.toLocaleString("en-IN")} />
         <StatCard icon={FileText} label="Cases (FY)" value={totals.cases.toLocaleString("en-IN")} />
         <StatCard icon={UserRound} label="Patients (FY)" value={totals.patients.toLocaleString("en-IN")} />
         <StatCard icon={IndianRupee} label="Paid (FY)" value={formatINR(totals.paidPaise)} rule="approved" />
@@ -43,7 +44,7 @@ export default async function DiseasesPage({ searchParams }: { searchParams: Sea
         filters={[
           { name: "q", label: "Search", type: "search", placeholder: "Disease name" },
           { name: "category", label: "Category", type: "select", options: categories.map((c) => ({ value: c.id, label: c.name })) },
-          { name: "withCases", label: "Has cases this FY", type: "toggle" },
+          { name: "all", label: "Also show diseases with no cases", type: "toggle" },
           { name: "chronic", label: "Chronic only", type: "toggle" },
         ]}
       />
@@ -74,7 +75,7 @@ export default async function DiseasesPage({ searchParams }: { searchParams: Sea
             average: <MoneyText paise={d.cases ? (d.averagePaise / 100n) * 100n : null} />,
           },
         }))}
-        empty={<EmptyState icon={Stethoscope}>No diseases match these filters.</EmptyState>}
+        empty={<EmptyState icon={Stethoscope}>{all ? "No diseases match these filters." : "No disease has a case this FY yet. Turn on “Also show diseases with no cases” to see the full list."}</EmptyState>}
       />
     </>
   );

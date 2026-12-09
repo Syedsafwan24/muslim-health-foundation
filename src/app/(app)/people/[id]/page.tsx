@@ -8,7 +8,7 @@ import { getPerson } from "@/lib/db/queries/people";
 import { masterOptions } from "@/lib/db/queries/admin";
 import { fmtDate } from "@/lib/fy";
 import { formatINR } from "@/lib/money";
-import { GENDER, ID_TYPE, maritalLabel, spouseLabel } from "@/lib/labels";
+import { count, GENDER, ID_TYPE, maritalLabel, spouseLabel } from "@/lib/labels";
 import { AliasChip, Field, MoneyText, PageHeader, Pill, SheetPanel, StatCard, StatusBadge, Tel } from "@/components/app/bits";
 import { PersonTools } from "./person-tools";
 import { DeleteButton } from "@/components/app/delete-button";
@@ -23,17 +23,17 @@ function CaseTable({ rows, empty }: { rows: Case[]; empty: string }) {
     <div className="relative overflow-x-auto">
       <table className="table-soft w-full text-ui">
         <thead className="text-left text-slate-body">
-          <tr>{["Case no", "Date", "Disease", "Hospital", "Requested", "Paid", "Status"].map((h) => <th key={h} scope="col" className={`px-3 py-3 text-caption font-semibold whitespace-nowrap ${["Requested", "Paid"].includes(h) ? "text-right" : ""}`}>{h}</th>)}</tr>
+          <tr>{["Case no", "Date", "Disease", "Hospital", "Approved", "Paid", "Status"].map((h) => <th key={h} scope="col" className={`px-3 py-3 text-caption font-semibold whitespace-nowrap ${["Approved", "Paid"].includes(h) ? "text-right" : ""}`}>{h}</th>)}</tr>
         </thead>
         <tbody>
           {rows.map((c) => (
             <tr key={c.id} className="h-11">
-              <td className="px-3 py-2"><Link href={`/applications/${c.id}`} className="text-[14px] font-semibold tracking-[0.01em] whitespace-nowrap tabular-nums text-info hover:underline">{c.caseNo}</Link></td>
+              <td className="px-3 py-2"><Link href={`/applications/${c.id}`} className="text-[14px] font-semibold tracking-[0.01em] whitespace-nowrap tabular-nums text-info underline underline-offset-2 hover:text-navy-900">{c.caseNo}</Link></td>
               <td className="px-3 whitespace-nowrap"><time>{fmtDate(c.applicationDate)}</time></td>
               <td className="px-3">{c.diseaseName ?? "—"}</td>
               <td className="px-3">{c.hospitalName ?? "—"}</td>
-              <td className="px-3 text-right"><MoneyText paise={c.requestedPaise} /></td>
-              <td className="px-3 text-right"><MoneyText paise={c.paidPaise} /></td>
+              <td className="px-3 text-right"><MoneyText paise={c.approvedPaise} /></td>
+              <td className="px-3 text-right"><MoneyText paise={c.paidPaise || null} /></td>
               <td className="px-3"><StatusBadge status={c.status} /></td>
             </tr>
           ))}
@@ -99,8 +99,8 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
             </dl>
           )}
         </SheetPanel>
-        <SheetPanel title="Cases as patient" action={<Pill tone="slate">{d.asPatient.length}</Pill>}><CaseTable rows={d.asPatient} empty="Never the patient on a case." /></SheetPanel>
-        <SheetPanel title="Cases as applicant" action={<Pill tone="slate">{d.asApplicant.length}</Pill>}><CaseTable rows={d.asApplicant} empty="Never the applicant on a case." /></SheetPanel>
+        <SheetPanel title="Cases as patient" action={<Pill tone="slate">{count(d.asPatient.length, "case")}</Pill>}><CaseTable rows={d.asPatient} empty="Never the patient on a case." /></SheetPanel>
+        <SheetPanel title="Cases as applicant" action={<Pill tone="slate">{count(d.asApplicant.length, "case")}</Pill>}><CaseTable rows={d.asApplicant} empty="Never the applicant on a case." /></SheetPanel>
       </div>
     </>
   );

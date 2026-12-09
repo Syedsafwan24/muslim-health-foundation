@@ -316,21 +316,22 @@ export function ApplicationForm({
             <span><strong>Not uploaded yet:</strong> {docs.missing.join(", ")}. You can add them later from the case.</span>
           </p>
         )}
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap gap-2">
-            {step > 0 && <Button type="button" variant="outline" onClick={() => setStep((s) => s - 1)}>Back</Button>}
-            {isDraft && id && <DiscardDraft id={id} />}
+        {/* Phones: Back | Save draft side by side, the next step full width, Delete draft last. */}
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:justify-between">
+          <div className="contents sm:flex sm:flex-wrap sm:gap-2">
+            {step > 0 && <Button type="button" variant="outline" className={cn("max-sm:order-1", !(step !== DOCS && (step < PAY || !isDraft)) && "max-sm:col-span-2")} onClick={() => setStep((s) => s - 1)}>Back</Button>}
+            {isDraft && id && <div className="max-sm:order-4 max-sm:col-span-2 max-sm:[&_button]:w-full"><DiscardDraft id={id} /></div>}
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="contents sm:flex sm:flex-wrap sm:gap-2">
             {step !== DOCS && (step < PAY || !isDraft) && (
-              <Button type="button" variant="outline" disabled={saving} onClick={() => startSave(async () => { await save(false); })}>{isDraft ? "Save draft" : "Save changes"}</Button>
+              <Button type="button" variant="outline" className={cn("max-sm:order-2", step === 0 && "max-sm:col-span-2")} disabled={saving} onClick={() => startSave(async () => { await save(false); })}>{isDraft ? "Save draft" : "Save changes"}</Button>
             )}
             {step < PAY && (step !== DOCS || id) && (
-              step === DOCS ? <Button type="button" onClick={() => setStep(PAY)}>Next: Decision</Button> : <Button type="submit" disabled={saving}>Next: {STEPS[step + 1]}</Button>
+              step === DOCS ? <Button type="button" className="max-sm:order-3 max-sm:col-span-2" onClick={() => setStep(PAY)}>Next: Decision</Button> : <Button type="submit" className="max-sm:order-3 max-sm:col-span-2" disabled={saving}>Next: {STEPS[step + 1]}</Button>
             )}
-            {step === PAY && !isDraft && id && <Button type="button" variant="outline" onClick={() => router.push(`/applications/${id}`)}>Open case</Button>}
+            {step === PAY && !isDraft && id && <Button type="button" variant="outline" className="max-sm:order-3 max-sm:col-span-2" onClick={() => router.push(`/applications/${id}`)}>Open case</Button>}
             {step === PAY && isDraft && id && (
-              <Button type="button" disabled={recording} onClick={() => startRecord(async () => { await recordRef.current?.(); })}>Save case</Button>
+              <Button type="button" className="max-sm:order-3 max-sm:col-span-2" disabled={recording} onClick={() => startRecord(async () => { await recordRef.current?.(); })}>Save case</Button>
             )}
           </div>
         </div>

@@ -7,7 +7,7 @@ import { getHospital } from "@/lib/db/queries/analytics";
 import { caseBreakdown } from "@/lib/db/queries/breakdown";
 import { HOSPITAL_TYPE } from "@/lib/labels";
 import { readParams, type SearchParams } from "@/lib/params";
-import { Field, PageHeader, Pill, SheetPanel } from "@/components/app/bits";
+import { Field, PageHeader, Pill, SheetPanel, Tel } from "@/components/app/bits";
 import { BreakdownView } from "@/components/app/breakdown-view";
 import { ExportButton } from "@/components/app/export-button";
 import { DeleteButton } from "@/components/app/delete-button";
@@ -43,8 +43,8 @@ export default async function HospitalPage({ params, searchParams }: { params: P
       <SheetPanel title="Hospital details" rule="info" className="mb-[22px]">
         <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2 xl:grid-cols-4">
           <Field label="Address">{[h.street, h.city, h.state].filter(Boolean).join(", ")}</Field>
-          <Field label="Phone">{h.phone}</Field>
-          <Field label="Contact person">{[h.contactPerson, h.contactPhone].filter(Boolean).join(" · ")}</Field>
+          <Field label="Phone">{h.phone ? <Tel value={h.phone} /> : null}</Field>
+          <Field label="Contact person">{h.contactPerson || h.contactPhone ? <>{h.contactPerson}{h.contactPerson && h.contactPhone && " · "}<Tel value={h.contactPhone} /></> : null}</Field>
           <Field label="Email">{h.email}</Field>
           <Field label="Bank">{h.bankName ? `${h.bankName}${h.bankAccountLast4 ? ` · ending ${h.bankAccountLast4}` : ""}` : null}</Field>
           <Field label="Discount arrangement">{h.discountNote}</Field>

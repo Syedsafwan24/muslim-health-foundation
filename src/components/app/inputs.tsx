@@ -118,5 +118,5 @@ export function FormField({
 /** Case number in a list row; the row itself opens the case. A draft has no number yet. */
 export function CaseNo({ value, className }: { value: string; className?: string }) {
   if (value.startsWith("DRAFT/")) return <span className={cn("whitespace-nowrap text-[14px] text-slate-body italic", className)}>Not numbered yet</span>;
-  return <span className={cn("whitespace-nowrap text-[14px] font-semibold tracking-[0.01em] tabular-nums text-info underline-offset-2 group-hover/row:underline", className)}>{value}</span>;
+  return <span className={cn("whitespace-nowrap text-[14px] font-semibold tracking-[0.01em] tabular-nums text-info underline underline-offset-2", className)}>{value}</span>;
 }

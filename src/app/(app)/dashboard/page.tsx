@@ -188,7 +188,7 @@ export default async function DashboardPage() {
         <section aria-labelledby="recent-cases" className={card}>
           <div className="flex items-center justify-between gap-2">
             <h2 id="recent-cases" className="text-h3 text-navy-900">Recent cases</h2>
-            <Link href="/applications" className="inline-flex h-10 items-center text-ui font-semibold text-info hover:underline">See all</Link>
+            <Link href="/applications" className="inline-flex h-10 items-center text-ui font-semibold text-info underline underline-offset-2 hover:text-navy-900">See all</Link>
           </div>
           {d.recentCases.length === 0 ? (
             <p className="mt-4 text-ui text-slate-body">No cases recorded yet.</p>
@@ -223,7 +223,7 @@ export default async function DashboardPage() {
         <section aria-labelledby="activity" className={card}>
           <div className="flex items-center justify-between gap-2">
             <h2 id="activity" className="text-h3 text-navy-900">Recent activity</h2>
-            <Link href="/activity" className="inline-flex h-10 items-center text-ui font-semibold text-info hover:underline">Activity log</Link>
+            <Link href="/activity" className="inline-flex h-10 items-center text-ui font-semibold text-info underline underline-offset-2 hover:text-navy-900">Activity log</Link>
           </div>
           {d.recent.length === 0 ? (
             <p className="mt-4 flex items-center gap-2 text-ui text-slate-body"><Activity aria-hidden className="size-4" /> No activity recorded yet.</p>

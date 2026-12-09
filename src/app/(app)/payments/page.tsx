@@ -9,7 +9,6 @@ import { fmtDate } from "@/lib/fy";
 import { formatINR } from "@/lib/money";
 import { AMOUNT_BANDS, options, PAYMENT_MODE, PAYMENT_STATUS, TOWARDS } from "@/lib/labels";
 import { EmptyState, MoneyText, PageHeader, PaymentStatusBadge, Pill, StatCard } from "@/components/app/bits";
-import { CaseNo } from "@/components/app/inputs";
 import { DataTable } from "@/components/app/data-table";
 import { ExportButton } from "@/components/app/export-button";
 import { FilterBar } from "@/components/app/filter-bar";
@@ -71,7 +70,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Sea
           cells: {
             voucher: <span className="whitespace-nowrap text-[14px] font-semibold tracking-[0.01em] tabular-nums text-info underline underline-offset-2">{r.voucherNo}</span>,
             date: <time>{fmtDate(r.paymentDate)}</time>,
-            case: <CaseNo value={r.caseNo} />,
+            case: <span className="whitespace-nowrap text-[14px] font-semibold tracking-[0.01em] tabular-nums">{r.caseNo}</span>,
             payee: r.hospitalName ?? r.payeeName ?? (ctx.meetingMode ? <span className="text-redacted">Hidden</span> : "—"),
             mode: PAYMENT_MODE[r.mode],
             ref: <span className="text-[14px] font-semibold tracking-[0.01em] tabular-nums [overflow-wrap:anywhere]">{r.chequeNo ?? r.referenceNo ?? "—"}</span>,

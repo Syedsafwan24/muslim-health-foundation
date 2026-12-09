@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { HandCoins, Coins, Landmark, Receipt } from "lucide-react";
+import { HandCoins, Coins, Landmark, Printer, Receipt } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { requirePage } from "@/lib/auth/context";
 import { can } from "@/lib/auth/permissions";
 import { donationFilters, donorOptions, listDonations } from "@/lib/db/queries/donations";
@@ -69,6 +70,7 @@ export default async function DonationsPage({ searchParams }: { searchParams: Se
           { id: "mode", header: "Mode", sortKey: "mode", hideable: false, phone: "sub" as const },
           { id: "ref", header: "Reference", sortKey: "ref", hideable: false, phone: "sub" as const },
           { id: "amount", header: "Amount", align: "right" as const, sortKey: "amount", hideable: false, phone: "amount" as const },
+          { id: "issued", header: "Receipt", hideable: false, className: "w-px whitespace-nowrap", phoneOptional: true },
         ]}
         rows={data.rows.map((d) => ({
           id: d.id,
@@ -82,6 +84,12 @@ export default async function DonationsPage({ searchParams }: { searchParams: Se
             mode: PAYMENT_MODE[d.mode],
             ref: <span className="text-[14px] font-semibold tracking-[0.01em] tabular-nums">{d.chequeNo ?? d.referenceNo ?? "—"}</span>,
             amount: <MoneyText paise={d.amountPaise} className={d.cancelled ? "line-through" : undefined} />,
+            issued: d.cancelled ? null : (
+              <span className="inline-flex items-center gap-2">
+                {d.isReceiptIssued ? <Pill tone="approved">Issued</Pill> : <Pill tone="pending">Not issued</Pill>}
+                <Button asChild variant="outline" size="sm" className="h-11"><a href={`/api/export/receipt?id=${d.id}`} target="_blank" rel="noopener"><Printer aria-hidden /> Print</a></Button>
+              </span>
+            ),
           },
         }))}
         footer={<>{data.total.toLocaleString("en-IN")} entries · {formatINR(data.totalPaise)} received (excluding cancelled)</>}

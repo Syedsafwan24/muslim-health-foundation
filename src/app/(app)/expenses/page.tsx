@@ -30,7 +30,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Sea
       <>
         <PageHeader title="Expenses" meta={<>The trust&apos;s own running costs</>} />
         <SheetPanel rule="pending">
-          <EmptyState icon={Receipt} action={can(ctx, "funds.write") ? <Link href="/funds" className="text-info hover:underline">Open funds</Link> : undefined}>
+          <EmptyState icon={Receipt} action={can(ctx, "funds.write") ? <Link href="/funds" className="text-info underline underline-offset-2 hover:text-navy-900">Open funds</Link> : undefined}>
             No fund is available for expenses yet. Add a non-Zakat fund in Settings to record administrative costs.
           </EmptyState>
         </SheetPanel>

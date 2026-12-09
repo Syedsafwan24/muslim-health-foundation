@@ -15,7 +15,7 @@ export default async function MastersSettings() {
   const cats = m.categories.map((c) => ({ id: c.id, name: c.name }));
   return (
     <div className="space-y-6">
-      <p className="max-w-[68ch] text-ui text-slate-body">An item that is in use cannot be removed — it can only be renamed. Hospitals are managed from the <Link href="/hospitals" className="text-info hover:underline">hospitals page</Link>.</p>
+      <p className="max-w-[68ch] text-ui text-slate-body">An item that is in use cannot be removed — it can only be renamed. Hospitals are managed from the <Link href="/hospitals" className="text-info underline underline-offset-2 hover:text-navy-900">hospitals page</Link>.</p>
       <SheetPanel title="Areas and mohallas" bodyClassName="p-0">
         <ul className="divide-y divide-rule">
           {m.areas.map((a) => <MasterRow key={a.id} kind="area" id={a.id} name={a.name} uses={a.uses} extra={{ taluk: a.taluk }} readOnly={ro} />)}

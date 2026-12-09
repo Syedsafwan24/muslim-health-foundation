@@ -76,8 +76,11 @@ export default async function CasePage({ params, searchParams }: { params: Promi
                 <a href={whatsapp} target="_blank" rel="noopener noreferrer"><MessageCircle aria-hidden /> WhatsApp</a>
               </Button>
             )}
-            {canApprove && <ApproveButton id={a.id} caseNo={a.caseNo} maxPaise={a.approxExpensePaise} />}
-            {canReject && <CaseDecisionButton id={a.id} caseNo={a.caseNo} kind="reject" />}
+            {/* On phones these two live in the bar at the bottom of the screen. */}
+            <span className={canApprove ? "contents max-md:hidden" : "contents"}>
+              {canApprove && <ApproveButton id={a.id} caseNo={a.caseNo} maxPaise={a.approxExpensePaise} />}
+              {canReject && <CaseDecisionButton id={a.id} caseNo={a.caseNo} kind="reject" />}
+            </span>
             {canReopen && <CaseDecisionButton id={a.id} caseNo={a.caseNo} kind="reopen" />}
             {canCloseFile && <CloseFileButton id={a.id} caseNo={a.caseNo} />}
             {a.status !== "DRAFT" && can(ctx, "reports.export") && (
@@ -152,6 +155,20 @@ export default async function CasePage({ params, searchParams }: { params: Promi
         {tab === "payments" && <PaymentsTab a={a} canPay={canPay} canManage={can(ctx, "payments.write")} />}
         {tab === "history" && <HistoryTab id={a.id} masked={a.masked} />}
       </div>
+
+      {/* Phones: the next step stays in reach at the bottom while reading a long case. */}
+      {(canApprove || (canPay && tab !== "payments")) && (
+        <div className="sticky bottom-0 z-20 -mx-4 mt-6 grid auto-cols-fr grid-flow-col gap-2 bg-sheet px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-sheet md:hidden [&_button]:w-full" data-print-hide>
+          {canApprove ? (
+            <>
+              {canReject && <CaseDecisionButton id={a.id} caseNo={a.caseNo} kind="reject" />}
+              <ApproveButton id={a.id} caseNo={a.caseNo} maxPaise={a.approxExpensePaise} />
+            </>
+          ) : (
+            <Button asChild><Link href={`/applications/${a.id}?tab=payments`}>Record payment</Link></Button>
+          )}
+        </div>
+      )}
     </>
   );
 }
@@ -202,7 +219,7 @@ function PersonBlock({ title, p, extra }: { title: string; p: PersonView; extra?
     );
   }
   return (
-    <SheetPanel title={title} action={<Link href={`/people/${p.id}`} className="font-mono text-mono-sm text-info hover:underline">{p.personCode}</Link>}>
+    <SheetPanel title={title} action={<Link href={`/people/${p.id}`} className="font-mono text-mono-sm text-info underline underline-offset-2 hover:text-navy-900">{p.personCode}</Link>}>
       <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
         <Field label="Name" className="sm:col-span-2">{p.fullName}</Field>
         <Field label="Father name">{p.fatherName}</Field>
@@ -259,7 +276,7 @@ function ApplicationTab({ a }: { a: A }) {
         </SheetPanel>
         <SheetPanel title="Documents" rule={a.missingDocuments.length ? "pending" : "approved"}>
           <ChecklistView present={a.presentTypes} />
-          <Link href={`/applications/${a.id}?tab=documents`} className="mt-3 inline-block text-label text-info hover:underline">Open documents</Link>
+          <Link href={`/applications/${a.id}?tab=documents`} className="mt-3 inline-block text-label text-info underline underline-offset-2 hover:text-navy-900">Open documents</Link>
         </SheetPanel>
         {a.earmarks.length > 0 && (
           <SheetPanel title="Funded by donor" rule="zakat">
@@ -341,7 +358,7 @@ async function PaymentsTab({ a, canPay, canManage }: { a: A; canPay: boolean; ca
               <tbody>
                 {a.payments.map((p) => (
                   <tr key={p.id} className="h-[var(--row-h)] border-b border-rule last:border-b-0">
-                    <td className="px-3 font-mono text-mono-sm"><Link href={`/payments/${p.id}`} className="hover:underline">{p.voucherNo}</Link></td>
+                    <td className="px-3 font-mono text-mono-sm"><Link href={`/payments/${p.id}`} className="text-info underline underline-offset-2 hover:text-navy-900">{p.voucherNo}</Link></td>
                     <td className="px-3"><time>{fmtDate(p.paymentDate)}</time></td>
                     <td className="px-3">{PAYMENT_MODE[p.mode]}</td>
                     <td className="px-3 font-mono text-mono-sm">{p.chequeNo ?? p.referenceNo ?? "—"}</td>

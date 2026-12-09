@@ -75,13 +75,15 @@ export function DataTable({
   const colMeta = (id: string) => columns.find((c) => c.id === id)!;
 
   const open = (r: Row, e: React.MouseEvent | React.KeyboardEvent) => {
-    if (!r.href) return;
+    // A link or button inside the row does its own thing.
+    if (!r.href || (e.target as HTMLElement).closest("a, button, input, label")) return;
     if ("metaKey" in e && (e.metaKey || e.ctrlKey)) window.open(r.href, "_blank");
     else router.push(r.href);
   };
   // Phone cards: compact when the page assigns phone roles to its columns.
   const shown = columns.filter((c) => visibility[c.id] !== false && !c.phoneHidden);
   const compact = columns.some((c) => c.phone);
+  const linked = rows.some((r) => r.href);
   const pick = (r: Row, role: NonNullable<Column["phone"]>) => shown.filter((c) => c.phone === role).map((c) => <span key={c.id}>{r.cells[c.id]}</span>);
   const pages = total != null ? Math.max(1, Math.ceil(total / pageSize)) : 1;
   const selectable = !!bulk;
@@ -150,6 +152,7 @@ export function DataTable({
                         </th>
                       );
                     })}
+                    {linked && <th className="w-8 bg-navy-50 last:rounded-r-[12px]"><span className="sr-only">Open</span></th>}
                   </tr>
                 ))}
               </thead>
@@ -179,6 +182,7 @@ export function DataTable({
                         {flexRender(c.column.columnDef.cell, c.getContext())}
                       </td>
                     ))}
+                    {linked && <td className="pr-2.5 text-slate-body group-hover/row:text-navy-900">{r.original.href && <ChevronRight aria-hidden className="size-5" />}</td>}
                   </tr>
                 ))}
               </tbody>
@@ -190,7 +194,8 @@ export function DataTable({
             {sortedRows.map((r) => (
               <li key={r.id}>
                 {compact ? (
-                  <div role={r.href ? "link" : undefined} tabIndex={r.href ? 0 : undefined} onClick={(e) => open(r, e)} onKeyDown={(e) => e.key === "Enter" && open(r, e)} className="space-y-1.5 px-2 py-3.5">
+                  <div role={r.href ? "link" : undefined} tabIndex={r.href ? 0 : undefined} onClick={(e) => open(r, e)} onKeyDown={(e) => e.key === "Enter" && open(r, e)} className={cn("relative space-y-1.5 px-2 py-3.5", r.href && "pr-8")}>
+                    {r.href && <ChevronRight aria-hidden className="absolute top-1/2 right-1 size-5 -translate-y-1/2 text-slate-body" />}
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0 text-ui font-bold text-navy-900">{pick(r, "title")}</div>
                       <div className="flex shrink-0 flex-wrap justify-end gap-1">{pick(r, "badge")}</div>

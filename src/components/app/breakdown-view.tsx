@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Check, Clock, FileText, IndianRupee, Percent, UserRound } from "lucide-react";
+import { Check, Clock, FileText, IndianRupee, UserRound } from "lucide-react";
 import { fmtDate } from "@/lib/fy";
 import { formatINR } from "@/lib/money";
 import { GENDER, PAYMENT_MODE } from "@/lib/labels";
@@ -7,6 +7,7 @@ import type { Breakdown, Slice } from "@/lib/db/queries/breakdown";
 import { MoneyText, PaymentStatusBadge, PersonCell, SheetPanel, StatCard, StatusBadge } from "@/components/app/bits";
 import { Donut, MonthBars } from "@/components/app/charts";
 import { DataTable } from "@/components/app/data-table";
+import { CaseNo } from "@/components/app/inputs";
 import { cn } from "@/lib/utils";
 
 const TABS = [{ id: "cases", label: "Cases" }, { id: "patients", label: "Patients" }, { id: "payments", label: "Payments" }] as const;
@@ -32,7 +33,7 @@ export function BreakdownView({ d, basePath, tab, slices, donut, show }: {
         <StatCard icon={FileText} label="Cases" value={s.cases.toLocaleString("en-IN")} />
         <StatCard icon={UserRound} label="Patients" value={s.patients.toLocaleString("en-IN")} />
         <StatCard icon={Check} label="Approved" value={formatINR(s.approvedPaise)} rule="info" />
-        <StatCard icon={Percent} label="Average per case" delta={`Largest ${formatINR(s.largestPaise)}`} value={formatINR(s.averagePaise)} rule="info" />
+        <StatCard icon={IndianRupee} label="Average per case" delta={`Largest ${formatINR(s.largestPaise)}`} value={formatINR(s.averagePaise)} rule="info" />
         <StatCard icon={Clock} label="Cheques not yet cleared" value={String(s.pendingCheques)} rule="pending" />
       </div>
 
@@ -44,7 +45,7 @@ export function BreakdownView({ d, basePath, tab, slices, donut, show }: {
       </div>
 
       <div className="mt-[22px] grid gap-[22px] lg:grid-cols-2">
-        {slices.filter((x) => x.data.length).map((x) => <SliceTable key={x.title} title={x.title} data={x.data} />)}
+        {slices.filter((x) => x.data.length).map((x, i, all) => <SliceTable key={x.title} title={x.title} data={x.data} wide={i === all.length - 1 && all.length % 2 === 1} />)}
       </div>
 
       <nav aria-label="Tables" className="mt-8 flex w-fit max-w-full gap-1 overflow-x-auto rounded-full bg-sheet p-1 shadow-sheet">
@@ -84,7 +85,7 @@ export function BreakdownView({ d, basePath, tab, slices, donut, show }: {
                 disease: c.diseaseName, hospital: c.hospitalName, approved: Number(c.approvedPaise ?? 0n), paid: Number(c.paidPaise), status: c.status,
               },
               cells: {
-                caseNo: <span className="whitespace-nowrap font-mono text-mono-sm">{c.caseNo}</span>,
+                caseNo: <CaseNo value={c.caseNo} />,
                 date: <time>{fmtDate(c.applicationDate)}</time>,
                 patient: <PersonCell person={c.patient} />,
                 gender: c.gender ? GENDER[c.gender] : "—",
@@ -151,9 +152,9 @@ export function BreakdownView({ d, basePath, tab, slices, donut, show }: {
               href: `/payments/${p.id}`,
               sort: { voucher: p.voucherNo, date: p.paymentDate.getTime(), case: p.caseNo, mode: p.mode, ref: p.chequeNo, bank: p.bankName, fund: p.fundName, amount: Number(p.amountPaise), status: p.status },
               cells: {
-                voucher: <span className="whitespace-nowrap font-mono text-mono-sm">{p.voucherNo}</span>,
+                voucher: <span className="whitespace-nowrap text-[14px] font-semibold tracking-[0.01em] tabular-nums text-info underline underline-offset-2">{p.voucherNo}</span>,
                 date: <time>{fmtDate(p.paymentDate)}</time>,
-                case: <span className="whitespace-nowrap font-mono text-mono-sm">{p.caseNo}</span>,
+                case: <span className="whitespace-nowrap text-[14px] font-semibold tracking-[0.01em] tabular-nums">{p.caseNo}</span>,
                 mode: PAYMENT_MODE[p.mode],
                 ref: <span className="font-mono text-mono-sm">{p.chequeNo ?? "—"}</span>,
                 bank: p.bankName ?? "—",
@@ -171,11 +172,11 @@ export function BreakdownView({ d, basePath, tab, slices, donut, show }: {
 }
 
 /** A breakdown as a small table with a proportion bar on the amount. */
-function SliceTable({ title, data }: { title: string; data: Slice[] }) {
+function SliceTable({ title, data, wide }: { title: string; data: Slice[]; wide?: boolean }) {
   const max = data.reduce((m, x) => (x.paidPaise > m ? x.paidPaise : m), 0n);
   const th = "px-3 py-2 text-label font-medium";
   return (
-    <SheetPanel title={title} bodyClassName="p-0">
+    <SheetPanel title={title} bodyClassName="p-0" className={wide ? "lg:col-span-2" : undefined}>
       <div className="relative overflow-x-auto">
         <table className="w-full text-ui">
           <caption className="sr-only">{title}</caption>
@@ -185,7 +186,7 @@ function SliceTable({ title, data }: { title: string; data: Slice[] }) {
           <tbody>
             {data.map((x) => (
               <tr key={x.key} className="h-[var(--row-h)] border-b border-rule last:border-b-0">
-                <td className="px-3">{x.href ? <Link href={x.href} className="hover:underline">{x.name}</Link> : x.name}</td>
+                <td className="px-3">{x.href ? <Link href={x.href} className="text-info underline underline-offset-2 hover:text-navy-900">{x.name}</Link> : x.name}</td>
                 <td className="px-3 text-right tabular-nums">{x.cases}</td>
                 <td className="px-3 text-right tabular-nums">{x.patients}</td>
                 <td className="px-3">
