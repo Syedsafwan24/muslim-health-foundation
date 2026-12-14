@@ -126,3 +126,20 @@ export const deleteDonor = action("records.delete", input, async ({ id, reason, 
   revalidatePath("/donations/donors");
   return { id };
 });
+
+/** A fund added by mistake. Refused once any money entry uses it; an opening balance alone does not block it. */
+export const deleteFund = action("records.delete", input, async ({ id, reason, password }, { ctx, tx, audit }) => {
+  await confirm(ctx, password);
+  await lockFund(tx, id);
+  const f = await tx.fund.findFirst({ where: { id } });
+  if (!f) throw new UserError("That fund has already been deleted.");
+  const where = { fundId: id };
+  const used = (await tx.donation.count({ where })) + (await tx.payment.count({ where })) + (await tx.expense.count({ where })) + (await tx.bankTransfer.count({ where }));
+  if (used) throw new UserError(`${f.name} has ${used} money ${used === 1 ? "entry" : "entries"}, so it cannot be deleted. Untick Active under Change fund to hide it instead.`);
+  if (f.isActive && (await tx.fund.count({ where: { isActive: true } })) === 1) throw new UserError("This is the only active fund. Add another fund first.");
+  // Fund names are unique, deleted ones included: free the name so the fund can be added again.
+  await tx.fund.update({ where: { id }, data: { deletedAt: new Date(), name: `${f.name} (deleted ${id})` } });
+  await audit({ action: "DELETE", entity: "Fund", entityId: id, summary: `Deleted fund ${f.name} with an opening balance of ${formatINR(f.openingBalancePaise)}`, reason });
+  revalidatePath("/funds");
+  return { id };
+});

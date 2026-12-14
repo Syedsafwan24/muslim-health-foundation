@@ -12,9 +12,9 @@ const { prisma } = await import("@/lib/db");
 const { saveReceiptBook } = await import("@/app/(app)/donations/actions");
 const { createExpense } = await import("@/app/(app)/expenses/actions");
 const { moveMoney, undoMove } = await import("@/app/(app)/banks/actions");
-const { deleteDonation, deleteDonor } = await import("@/app/(app)/delete-actions");
+const { deleteDonation, deleteDonor, deleteFund } = await import("@/app/(app)/delete-actions");
 const { bankHoldings, CASH_IN_HAND } = await import("@/lib/db/queries/banks");
-const { fundBalance } = await import("@/lib/db/queries/funds");
+const { fundBalance, listFunds } = await import("@/lib/db/queries/funds");
 const { listLedger } = await import("@/lib/db/queries/ledger");
 const { listApplications } = await import("@/lib/db/queries/applications");
 const { getViewContext } = await import("@/lib/auth/context");
@@ -114,6 +114,24 @@ it("deletes a wrong donation, then its donor, for the super admin only", async (
   expect(await fundBalance(general)).toBe(before - d.amountPaise);
   expect(await prisma.donation.count({ where: { id: d.id, deletedAt: { not: null } } })).toBe(1);
   expect(why(await deleteDonor({ ...input, id: d.donorId }))).toMatch(/1 donation/);
+});
+
+it("deletes a fund added by mistake, but never one with money entries", async () => {
+  const name = `Mistake ${stamp}`;
+  const add = () => prisma.fund.create({ data: { name, type: "GENERAL", openingBalancePaise: 1000000n } });
+  const f = await add();
+  const input = { id: f.id, reason: "entered as a fund by mistake", password: "right" };
+  expect(why(await deleteFund(input))).toMatch(/permission/);
+  await as("SUPER_ADMIN");
+  expect(why(await deleteFund({ ...input, password: "wrong" }))).toMatch(/password/);
+  expect(why(await deleteFund({ ...input, id: general }))).toMatch(/money entries/);
+  const ctx = await getViewContext();
+  expect((await listFunds(ctx)).find((x) => x.id === f.id)?.unused).toBe(true);
+  expect((await listFunds(ctx)).find((x) => x.id === general)?.unused).toBe(false);
+  ok(await deleteFund(input));
+  expect((await listFunds(ctx, { includeInactive: true })).some((x) => x.id === f.id)).toBe(false);
+  expect(await prisma.auditLog.count({ where: { entityId: f.id, action: "DELETE" } })).toBe(1);
+  ok(await deleteFund({ ...input, id: (await add()).id })); // the name is free again
 });
 
 it("numbers the patient and the applicant like their application", async () => {

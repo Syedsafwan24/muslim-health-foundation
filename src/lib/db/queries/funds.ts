@@ -37,11 +37,19 @@ export type FundSummary = {
   /** 0–100: share of the pool already paid out or committed to approved cases. */
   committedPct: number;
   low: boolean;
+  /** No donation, payment, expense or transfer uses it, so it can be deleted. */
+  unused: boolean;
 };
+
+const LIVE = { where: { deletedAt: null } };
 
 export async function listFunds(ctx: ViewContext, opts: { includeInactive?: boolean } = {}): Promise<FundSummary[]> {
   const { start, end } = await fyBounds(ctx.fy);
-  const funds = await prisma.fund.findMany({ where: opts.includeInactive ? {} : { isActive: true }, orderBy: { name: "asc" } });
+  const funds = await prisma.fund.findMany({
+    where: opts.includeInactive ? {} : { isActive: true },
+    orderBy: { name: "asc" },
+    include: { _count: { select: { donations: LIVE, payments: LIVE, expenses: LIVE, transfers: LIVE } } },
+  });
 
   // Approved but not yet paid, across payable cases. Single-fund today, so attributed to each
   // active restricted fund; revisit when a second aid fund exists.
@@ -81,6 +89,7 @@ export async function listFunds(ctx: ViewContext, opts: { includeInactive?: bool
         allExpensePaise: allExp._sum.amountPaise ?? 0n,
         committedPaise: fundCommitted,
         committedPct: pool > 0n ? Math.min(100, Number((used * 100n) / pool)) : 0,
+        unused: Object.values(f._count).every((n) => n === 0),
         low: balance < fyIn / 10n,
       };
     }),

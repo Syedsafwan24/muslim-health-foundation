@@ -270,6 +270,8 @@ Fund list, opening balances, restricted/expense flags, low-balance threshold per
 Ships with one active fund: **Zakat**. While only one fund is active, every fund selector in the
 app is hidden and the fund is applied automatically — the tab explains this in one line rather
 than showing a single-option dropdown elsewhere.
+A fund with no money entries shows Delete to the super admin (reason and password); one in use can only be
+made inactive.
 
 ### Masters
 Disease categories and diseases · Hospitals · Banks · Areas/mohallas · Attachment types required

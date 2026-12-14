@@ -4,6 +4,7 @@ import { requirePage } from "@/lib/auth/context";
 import { can } from "@/lib/auth/permissions";
 import { listFunds } from "@/lib/db/queries/funds";
 import { Field, FundBar, MoneyText, PageHeader, Pill, SheetPanel } from "@/components/app/bits";
+import { DeleteButton } from "@/components/app/delete-button";
 import { FundDialog } from "./fund-dialog";
 
 export const metadata: Metadata = { title: "Funds" };
@@ -30,11 +31,16 @@ export default async function FundsPage() {
             key={f.id}
             rule={f.type === "ZAKAT" ? "zakat" : f.type === "INTEREST" ? "redacted" : f.isActive ? "info" : "none"}
             title={<span className="flex flex-wrap items-center gap-2">{f.name}{!f.isActive && <Pill tone="slate">Inactive</Pill>}{f.isRestricted && <Pill tone="info">Restricted</Pill>}{!f.allowsExpenses && <Pill tone="slate">No expenses</Pill>}</span>}
-            action={can(ctx, "funds.write") && <FundDialog initial={{ id: f.id, name: f.name, type: f.type, isRestricted: f.isRestricted, allowsExpenses: f.allowsExpenses, isActive: f.isActive, openingBalancePaise: f.openingPaise, password: "" }} />}
+            action={
+              <span className="flex flex-wrap gap-2">
+                {can(ctx, "funds.write") && <FundDialog initial={{ id: f.id, name: f.name, type: f.type, isRestricted: f.isRestricted, allowsExpenses: f.allowsExpenses, isActive: f.isActive, openingBalancePaise: f.openingPaise, password: "" }} />}
+                {f.unused && can(ctx, "records.delete") && !ctx.meetingMode && <DeleteButton small kind="fund" id={f.id} name={`fund ${f.name}`} />}
+              </span>
+            }
           >
             <FundBar name="Balance" type={f.type} balancePaise={f.balancePaise} committedPct={f.committedPct} low={f.low} />
             {/* The figures that make up the balance, all years: opening + received − paid − expenses. */}
-            <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 border-t border-paper pt-4 lg:grid-cols-5">
+            <dl className="mt-4 grid gap-x-6 gap-y-3 border-t border-paper pt-4 sm:grid-cols-2 lg:grid-cols-5">
               <Field label="Opening balance"><MoneyText paise={f.openingPaise} /></Field>
               <Field label="+ Donations received"><MoneyText paise={f.allInPaise} /></Field>
               <Field label="− Paid to patients"><MoneyText paise={f.allOutPaise} /></Field>
