@@ -26,6 +26,10 @@ export type DonationRow = {
   chequeNo: string | null;
   cancelled: boolean;
   isReceiptIssued: boolean;
+  bookNo: string | null;
+  bookPage: number | null;
+  bankId: string | null;
+  bankName: string | null;
 };
 
 type Dir = Prisma.SortOrder;
@@ -86,7 +90,8 @@ export async function listDonations(ctx: ViewContext, f: DonationFilters) {
   if (f.maxPaise != null) and.push({ amountPaise: { lt: f.maxPaise } });
   const q = f.q?.trim();
   if (q) {
-    const or: Prisma.DonationWhereInput[] = [{ receiptNo: { contains: q, mode: "insensitive" } }, { referenceNo: { contains: q, mode: "insensitive" } }];
+    const or: Prisma.DonationWhereInput[] = [{ receiptNo: { contains: q, mode: "insensitive" } }, { referenceNo: { contains: q, mode: "insensitive" } }, { bookNo: { equals: q, mode: "insensitive" } }];
+    if (/^\d{1,6}$/.test(q)) or.push({ bookPage: Number(q) });
     // Name search must not find anonymous donors for users who cannot see their names.
     or.push({ donor: { name: { contains: q, mode: "insensitive" }, ...(can(ctx, "donors.seeAnonymous") ? {} : { isAnonymous: false }) } });
     and.push({ OR: or });
@@ -98,7 +103,7 @@ export async function listDonations(ctx: ViewContext, f: DonationFilters) {
       where,
       orderBy: [...DONATION_ORDER[keyOf<DonationSortKey>(sort)](dirOf(sort), can(ctx, "donors.seeAnonymous")), { receiptNo: dirOf(sort) }],
       ...(f.all ? {} : pageArgs(f.page ?? 1)),
-      include: { donor: true, fund: true },
+      include: { donor: true, fund: true, bank: true },
     }),
     prisma.donation.count({ where }),
     prisma.donation.groupBy({ by: ["fundId", "isReceiptIssued"], where: { AND: [...and, { cancelledAt: null }] }, _count: true, _sum: { amountPaise: true } }),
@@ -117,7 +122,7 @@ export async function listDonations(ctx: ViewContext, f: DonationFilters) {
     rows: rows.map((d) => ({
       id: d.id, receiptNo: d.receiptNo, donationDate: d.donationDate, donorId: d.donorId, donorName: donorName(d.donor, ctx),
       fundName: d.fund.name, amountPaise: d.amountPaise, mode: d.mode, referenceNo: d.referenceNo, chequeNo: d.chequeNo,
-      cancelled: !!d.cancelledAt, isReceiptIssued: d.isReceiptIssued,
+      cancelled: !!d.cancelledAt, isReceiptIssued: d.isReceiptIssued, bookNo: d.bookNo, bookPage: d.bookPage, bankId: d.bankId, bankName: d.bank?.name ?? null,
     })),
     total, page: f.page ?? 1, pageSize: PAGE_SIZE,
   };
@@ -165,11 +170,12 @@ export async function listDonors(ctx: ViewContext, f: DonorFilters) {
   const q = f.q?.trim();
   if (q) {
     const guard = seeAnon ? {} : { isAnonymous: false };
+    const digits = q.replace(/\D/g, "").replace(/^0+/, "");
     and.push({
       OR: [
         { donorCode: { contains: q.toUpperCase() } },
         { name: { contains: q, mode: "insensitive" }, ...guard },
-        { phone: { contains: q }, ...guard },
+        ...(digits ? [{ phone: { contains: digits }, ...guard }] : []),
       ],
     });
   }
@@ -265,13 +271,29 @@ export async function getDonation(ctx: ViewContext, id: string) {
     id: d.id, receiptNo: d.receiptNo, donationDate: d.donationDate, amountPaise: d.amountPaise, mode: d.mode,
     referenceNo: d.referenceNo, chequeNo: d.chequeNo, bankId: d.bankId, bankName: d.bank?.name ?? null, purposeNote: hidden ? null : d.purposeNote,
     fundName: d.fund.name, fundId: d.fundId, isReceiptIssued: d.isReceiptIssued, cancelledAt: d.cancelledAt, cancelReason: d.cancelReason,
+    bookNo: d.bookNo, bookPage: d.bookPage,
     earmark,
     donor: {
       id: d.donor.id, donorCode: d.donor.donorCode, name: veiled ? "Donor" : donorName(d.donor, ctx),
       addressLine: hidden ? null : d.donor.addressLine, city: hidden ? null : d.donor.city, panLast4: hidden ? null : d.donor.panLast4,
-      isAnonymous: d.donor.isAnonymous,
+      phone: hidden ? null : d.donor.phone, isAnonymous: d.donor.isAnonymous,
     },
   };
+}
+
+/** Pages of a receipt book that are already entered, so the sheet shows them as done. */
+export async function bookPages(ctx: ViewContext, bookNo: string | null, from: number, to: number) {
+  const rows = await prisma.donation.findMany({
+    where: { bookNo, bookPage: { gte: from, lte: to }, cancelledAt: null },
+    select: { id: true, receiptNo: true, bookPage: true, amountPaise: true, donor: { select: { name: true, isAnonymous: true } } },
+  });
+  return rows.map((d) => ({ id: d.id, receiptNo: d.receiptNo, page: d.bookPage!, amountPaise: d.amountPaise, donorName: donorName(d.donor, ctx) }));
+}
+
+/** Where the last receipt-book entry stopped, to offer the next page. */
+export async function lastBookPage() {
+  const d = await prisma.donation.findFirst({ where: { bookPage: { not: null } }, orderBy: [{ createdAt: "desc" }, { bookPage: "desc" }], select: { bookNo: true, bookPage: true } });
+  return d ? { bookNo: d.bookNo, page: d.bookPage! } : null;
 }
 
 export async function donorOptions(ctx: ViewContext) {
@@ -338,7 +360,7 @@ export async function listExpenses(ctx: ViewContext, f: ExpenseFilters) {
       where,
       orderBy: [...EXPENSE_ORDER[keyOf<ExpenseSortKey>(sort)](dirOf(sort)), { voucherNo: dirOf(sort) }],
       ...(f.all ? {} : pageArgs(f.page ?? 1)),
-      include: { fund: true },
+      include: { fund: true, bank: true },
     }),
     prisma.expense.groupBy({ by: ["category"], where, _sum: { amountPaise: true }, _count: true }),
   ]);
@@ -350,7 +372,7 @@ export async function listExpenses(ctx: ViewContext, f: ExpenseFilters) {
   return {
     rows: rows.map((e) => ({
       id: e.id, voucherNo: e.voucherNo, expenseDate: e.expenseDate, category: e.category, description: e.description,
-      amountPaise: e.amountPaise, fundName: e.fund.name, paidTo: e.paidTo, mode: e.mode,
+      amountPaise: e.amountPaise, fundName: e.fund.name, paidTo: e.paidTo, mode: e.mode, bankId: e.bankId, bankName: e.bank?.name ?? null,
     })),
     total, page: f.page ?? 1, pageSize: PAGE_SIZE,
     byCategory: byCategory.map((c) => ({ category: c.category, amount: Number(c.paise) / 100 })),

@@ -34,6 +34,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         can(ctx, "donations.read") && { href: "/donations", label: "Donations", icon: "donations" },
         can(ctx, "expenses.read") && { href: "/expenses", label: "Expenses", icon: "expenses" },
         can(ctx, "funds.read") && { href: "/funds", label: "Funds", icon: "funds" },
+        can(ctx, "funds.read") && { href: "/banks", label: "Banks", icon: "banks" },
       ].filter(Boolean) as NavItem[],
     },
     {

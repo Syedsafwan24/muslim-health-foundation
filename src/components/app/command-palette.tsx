@@ -42,7 +42,7 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
         </DialogHeader>
         {/* Results come from the server already filtered and redacted, so cmdk must not re-filter. */}
         <Command shouldFilter={false}>
-      <CommandInput placeholder={r?.namesDisabled ? "Case number or person code…" : "Case number, name, mobile, person code…"} value={q} onValueChange={setQ} />
+      <CommandInput placeholder={r?.namesDisabled ? "Case number or P-05…" : "Case number, name, mobile, P-05…"} value={q} onValueChange={setQ} />
       <CommandList>
         {r?.namesDisabled && <p className="px-3 py-2 text-caption text-redacted">Name search is off while identities are hidden. Case numbers and person codes still work.</p>}
         <CommandEmpty>{q.trim().length < 2 ? "Type at least two characters." : "Nothing matches that search."}</CommandEmpty>

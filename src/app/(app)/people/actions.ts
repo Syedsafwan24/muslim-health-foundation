@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { action, UserError } from "@/lib/action";
-import { savePerson } from "@/lib/db/writes";
+import { savePerson, syncPersonCodes } from "@/lib/db/writes";
 import { mergeSchema, personSchema, watchSchema } from "@/lib/validators";
 
 export const updatePerson = action("people.write", personSchema, async (input, { ctx, tx, audit }) => {
@@ -36,6 +36,7 @@ export const mergePersons = action("people.merge", mergeSchema, async ({ keepId,
     tx.attachment.updateMany({ where: { personId: mergeId }, data: { personId: keepId } }),
   ]);
   await tx.person.update({ where: { id: mergeId }, data: { deletedAt: new Date(), notes: `Merged into ${keep.personCode}` } });
+  await syncPersonCodes(tx, [keepId, mergeId]);
   await audit({
     action: "UPDATE", entity: "Person", entityId: keepId, reason,
     summary: `Merged ${merge.personCode} into ${keep.personCode} (${asApplicant.count + asPatient.count} case links, ${files.count} files)`,

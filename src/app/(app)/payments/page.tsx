@@ -1,93 +1,89 @@
 import type { Metadata } from "next";
-import { Banknote, AlertTriangle, Clock, IndianRupee, List } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Banknote, HeartPulse, Receipt } from "lucide-react";
 import { requirePage } from "@/lib/auth/context";
 import { can } from "@/lib/auth/permissions";
-import { listPayments, paymentFilters } from "@/lib/db/queries/payments";
-import { masterOptions } from "@/lib/db/queries/admin";
+import { bankFilterOptions } from "@/lib/db/queries/banks";
+import { listFiscalYears } from "@/lib/db/queries/fiscal-years";
+import { activeFunds } from "@/lib/db/queries/funds";
+import { listLedger, MONEY_KIND } from "@/lib/db/queries/ledger";
 import { readParams, type SearchParams } from "@/lib/params";
 import { fmtDate } from "@/lib/fy";
 import { formatINR } from "@/lib/money";
-import { AMOUNT_BANDS, options, PAYMENT_MODE, PAYMENT_STATUS, TOWARDS } from "@/lib/labels";
-import { EmptyState, MoneyText, PageHeader, PaymentStatusBadge, Pill, StatCard } from "@/components/app/bits";
+import { options, PAYMENT_MODE } from "@/lib/labels";
+import { EmptyState, MoneyText, PageHeader, Pill, PillTabs, StatCard, TwoLines } from "@/components/app/bits";
 import { DataTable } from "@/components/app/data-table";
 import { ExportButton } from "@/components/app/export-button";
 import { FilterBar } from "@/components/app/filter-bar";
-import { BulkClear } from "./bulk-clear";
+import { PAYMENT_TABS } from "./tabs";
 
 export const metadata: Metadata = { title: "Payments" };
 
-export default async function PaymentsPage({ searchParams }: { searchParams: SearchParams }) {
+const TONE = { DONATION: "approved", PAYMENT: "info", EXPENSE: "pending", TRANSFER: "slate" } as const;
+
+export default async function AllMoneyPage({ searchParams }: { searchParams: SearchParams }) {
   const ctx = await requirePage("payments.read");
   const p = await readParams(searchParams);
-  const [data, m] = await Promise.all([listPayments(ctx, { ...paymentFilters(p, ctx), page: p.page() }), masterOptions()]);
-  const canWrite = can(ctx, "payments.write");
+  const [data, funds, banks, years] = await Promise.all([listLedger(ctx, p, { page: p.page() }), activeFunds("donation"), bankFilterOptions(), listFiscalYears()]);
   const s = data.stats;
-
+  const seesAll = can(ctx, "donations.read") && can(ctx, "expenses.read");
+  const kinds = options(MONEY_KIND).filter((o) => o.value === "PAYMENT" || (o.value === "DONATION" && can(ctx, "donations.read")) || (o.value === "EXPENSE" && can(ctx, "expenses.read")));
   return (
     <>
       <PageHeader
         title="Payments"
-        meta={<>Every cheque and transfer paid out</>}
-        actions={can(ctx, "reports.export") && <ExportButton name="payments" />}
+        meta={seesAll ? "All money in and out" : "Every cheque and transfer paid out"}
+        actions={can(ctx, "reports.export") && <ExportButton name="ledger" />}
       />
+      <PillTabs label="Payments" active="/payments" tabs={PAYMENT_TABS} />
       <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <StatCard icon={IndianRupee} label="Total paid out" value={formatINR(s.paidPaise)} delta="Not counting cancelled" rule="approved" />
-        <StatCard icon={Clock} label="Cheques not yet cleared" value={s.unclearedCount.toLocaleString("en-IN")} delta={formatINR(s.unclearedPaise)} rule="pending" />
-        <StatCard icon={List} label="Payments" value={s.count.toLocaleString("en-IN")} rule="info" />
-        <StatCard icon={AlertTriangle} label="Bounced or cancelled" value={s.failedCount.toLocaleString("en-IN")} />
+        <StatCard icon={ArrowDownLeft} label="Money in" value={formatINR(s.inPaise)} rule="approved" />
+        <StatCard icon={ArrowUpRight} label="Money out" value={formatINR(s.outPaise)} rule="rejected" />
+        <StatCard icon={HeartPulse} label="Paid to patients" value={formatINR(s.patientsPaise)} rule="info" />
+        <StatCard icon={Receipt} label="Expenses" value={formatINR(s.expensesPaise)} rule="pending" />
       </div>
       <FilterBar
         filters={[
-          { name: "q", label: "Search", type: "search", placeholder: "Voucher, cheque no. or case no." },
-          { name: "status", label: "Status", type: "select", options: options(PAYMENT_STATUS) },
-          { name: "hospital", label: "Hospital", type: "select", options: m.hospitals.map((h) => ({ value: h.id, label: h.label })) },
-          { name: "amount", label: "Amount", type: "select", options: Object.entries(AMOUNT_BANDS).map(([value, b]) => ({ value, label: b.label })) },
+          { name: "q", label: "Search", type: "search", placeholder: "Receipt, voucher, cheque no. or donor" },
+          { name: "type", label: "Type", type: "select", options: kinds },
+          { name: "bank", label: "Bank", type: "select", options: banks },
+          { name: "fund", label: "Fund", type: "select", options: funds.map((f) => ({ value: f.id, label: f.name })) },
+          { name: "mode", label: "Mode", type: "select", options: options(PAYMENT_MODE) },
+          { name: "fy", label: "Year", type: "select", options: [...years.map((y) => ({ value: y.code, label: y.code })), { value: "all", label: "All years" }], fallback: ctx.fy },
           { name: "from", label: "From", type: "date" },
           { name: "to", label: "To", type: "date" },
         ]}
       />
       <DataTable
-        caption="Payments"
+        caption="All money in and out"
         total={data.total}
         page={data.page}
         pageSize={data.pageSize}
         columns={[
-          { id: "voucher", header: "Voucher", sortKey: "voucher", hideable: false, phone: "sub" },
           { id: "date", header: "Date", sortKey: "date", hideable: false, phone: "sub" },
-          { id: "case", header: "Case", sortKey: "case", hideable: false, phone: "sub" },
-          { id: "payee", header: "Payee", sortKey: "payee", hideable: false, phone: "title" },
-          { id: "mode", header: "Mode", sortKey: "mode", hideable: false, phone: "sub" },
-          { id: "ref", header: "Cheque / ref", sortKey: "ref", hideable: false, phone: "sub" },
-          { id: "towards", header: "Towards", sortKey: "towards", hideable: false, phoneHidden: true },
-          { id: "amount", header: "Amount", align: "right", sortKey: "amount", hideable: false, phone: "amount" },
-          { id: "status", header: "Status", sortKey: "status", hideable: false, phone: "badge" },
+          { id: "kind", header: "Type", sortKey: "kind", hideable: false, phone: "badge" },
+          { id: "number", header: "Number", sortKey: "number", hideable: false, phone: "sub" },
+          { id: "name", header: "From or to", sortKey: "name", hideable: false, phone: "title" },
+          { id: "fund", header: "Fund", sortKey: "fund", hideable: false, phone: "sub" },
+          { id: "bank", header: "Bank and mode", sortKey: "bank", hideable: false, phone: "sub" },
+          { id: "in", header: "Money in", align: "right", sortKey: "in", hideable: false, phoneOptional: true },
+          { id: "out", header: "Money out", align: "right", sortKey: "out", hideable: false, phoneOptional: true },
         ]}
         rows={data.rows.map((r) => ({
-          id: r.id,
-          href: `/payments/${r.id}`,
-          selectable: r.status === "ISSUED" || r.status === "PENDING",
-          tone: r.status === "BOUNCED" ? "alert" : r.status === "CANCELLED" || r.reversed ? "muted" : undefined,
+          id: `${r.kind}-${r.id}`,
+          href: r.href,
           cells: {
-            voucher: <span className="whitespace-nowrap text-[14px] font-semibold tracking-[0.01em] tabular-nums text-info underline underline-offset-2">{r.voucherNo}</span>,
-            date: <time>{fmtDate(r.paymentDate)}</time>,
-            case: <span className="whitespace-nowrap text-[14px] font-semibold tracking-[0.01em] tabular-nums">{r.caseNo}</span>,
-            payee: r.hospitalName ?? r.payeeName ?? (ctx.meetingMode ? <span className="text-redacted">Hidden</span> : "—"),
-            mode: PAYMENT_MODE[r.mode],
-            ref: <span className="text-[14px] font-semibold tracking-[0.01em] tabular-nums [overflow-wrap:anywhere]">{r.chequeNo ?? r.referenceNo ?? "—"}</span>,
-            towards: <span className="whitespace-nowrap">{TOWARDS[r.towards]}</span>,
-            amount: <MoneyText paise={r.amountPaise} />,
-            status: (
-              <span className="flex flex-wrap gap-1">
-                <PaymentStatusBadge status={r.status} />
-                {r.isReversal && <Pill tone="slate">Reversal</Pill>}
-                {r.reversed && <Pill tone="rejected">Reversed</Pill>}
-              </span>
-            ),
+            date: <time>{fmtDate(r.date)}</time>,
+            kind: <Pill tone={TONE[r.kind]}>{MONEY_KIND[r.kind]}</Pill>,
+            number: r.number ? <span className={`whitespace-nowrap text-[14px] font-semibold tracking-[0.01em] tabular-nums ${r.href ? "text-info underline underline-offset-2" : ""}`}>{r.number}</span> : "—",
+            name: <TwoLines top={r.name === "Hidden" ? <span className="text-redacted">Hidden</span> : r.name} under={r.detail} />,
+            fund: r.fundName,
+            bank: <TwoLines top={r.bank} under={r.mode !== r.bank && r.mode} />,
+            in: r.inPaise == null ? null : <MoneyText paise={r.inPaise} className="text-approved" />,
+            out: r.outPaise == null ? null : <MoneyText paise={r.outPaise} />,
           },
         }))}
-        footer={<>{data.total.toLocaleString("en-IN")} payments · {formatINR(data.totalPaise)} paid out (excluding cancelled and bounced)</>}
-        empty={<EmptyState icon={Banknote}>No payments match. Payments are recorded from an approved case.</EmptyState>}
-        bulk={canWrite ? <BulkClear /> : undefined}
+        footer={<>In {formatINR(s.inPaise)} · Out {formatINR(s.outPaise)} · Difference {formatINR(s.inPaise - s.outPaise)}. Cancelled and bounced entries are not counted.</>}
+        empty={<EmptyState icon={Banknote}>No money in or out matches. Clear a filter, or choose All years.</EmptyState>}
       />
     </>
   );

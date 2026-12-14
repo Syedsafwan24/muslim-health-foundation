@@ -1,3 +1,4 @@
+import { formatPhone, normalizePhone } from "@/lib/phone";
 import Link from "next/link";
 import type { ApplicationStatus, PaymentStatus } from "@prisma/client";
 import { EyeOff, type LucideIcon } from "lucide-react";
@@ -178,6 +179,25 @@ export function Delta({ cur, prev, money, suffix = "vs last FY" }: { cur: number
   );
 }
 
+/** Two related values in one table cell, the second smaller underneath, so wide tables still fit a small screen. */
+export function TwoLines({ top, under }: { top: React.ReactNode; under?: React.ReactNode }) {
+  return <span className="block">{top}{under && <span className="block text-caption font-normal text-slate-body [overflow-wrap:anywhere]">{under}</span>}</span>;
+}
+
+/** Switches between the pages of one section, as a row of pills under the title. `active` is the current tab's href. */
+export function PillTabs({ label, active, tabs }: { label: string; active: string; tabs: { label: string; href: string }[] }) {
+  return (
+    <nav aria-label={label} className="mb-[22px] flex w-fit max-w-full gap-1 overflow-x-auto rounded-full bg-sheet p-1 shadow-sheet">
+      {tabs.map((t) => (
+        <Link key={t.href} href={t.href} aria-current={active === t.href ? "page" : undefined}
+          className={cn("rounded-full px-4 py-2 text-ui font-bold whitespace-nowrap", active === t.href ? "bg-navy-700 text-white" : "text-slate-body hover:bg-navy-50 hover:text-navy-900")}>
+          {t.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
 export function EmptyState({ icon: Icon, children, action }: { icon: LucideIcon; children: React.ReactNode; action?: React.ReactNode }) {
   return (
     <div className="flex flex-col items-center justify-center gap-3 px-6 py-14 text-center">
@@ -249,4 +269,16 @@ export function Tel({ value }: { value?: string | null }) {
   const digits = value.replace(/[^\d+]/g, "");
   if (digits.length < 6) return <>{value}</>;
   return <a href={`tel:${digits}`} className="text-info underline underline-offset-2 hover:text-navy-900">{value}</a>;
+}
+
+/** A donor's mobile that opens a WhatsApp chat. Numbers that cannot be read as a mobile stay plain text. */
+export function WhatsApp({ phone }: { phone?: string | null }) {
+  if (!phone) return <>—</>;
+  const full = normalizePhone(phone);
+  if (!full) return <span className="whitespace-nowrap tabular-nums">{phone}</span>;
+  return (
+    <a href={`https://wa.me/${full.slice(1)}`} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp ${formatPhone(full)}`} className="whitespace-nowrap tabular-nums text-info underline underline-offset-2 hover:text-navy-900">
+      {formatPhone(full)}
+    </a>
+  );
 }

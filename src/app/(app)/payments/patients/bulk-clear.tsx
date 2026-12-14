@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { toDateInput } from "@/lib/fy";
 import { useSelection } from "@/components/app/data-table";
-import { markCleared } from "./actions";
+import { markCleared } from "../actions";
 
 /** Bank reconciliation: mark the selected cheques cleared on one date. */
 export function BulkClear() {

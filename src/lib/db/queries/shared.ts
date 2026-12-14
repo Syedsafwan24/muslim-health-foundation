@@ -5,6 +5,7 @@ import { audit } from "@/lib/audit";
 import { can } from "@/lib/auth/permissions";
 import { FINANCIAL_ATTACHMENTS } from "@/lib/labels";
 import type { ViewContext } from "@/lib/redact";
+import { getObjectBytes } from "@/lib/storage";
 
 export const PAGE_SIZE = 25;
 
@@ -113,6 +114,18 @@ export async function authorizeFileAccess(ctx: ViewContext, id: string, download
     // A download name without PII: case number + document type.
     downloadName: `${(a.application?.caseNo ?? "document").replace(/\//g, "-")}-${a.type.toLowerCase()}.${ext}`,
   };
+}
+
+/**
+ * The photographed signature for the application and payment papers, or null when there is none or
+ * identities are hidden. The caller has checked the role, and records the export.
+ */
+export async function signatureImage(ctx: ViewContext, applicationId: string): Promise<Buffer | null> {
+  if ((await isMaskedFor(ctx, applicationId)).masked) return null;
+  const a = await prisma.attachment.findFirst({ where: { applicationId, type: "SIGNATURE" }, orderBy: { createdAt: "desc" }, select: { storageKey: true } });
+  if (!a) return null;
+  // A paper without the picture is better than no paper: it can still be signed by hand.
+  return getObjectBytes(a.storageKey).catch(() => { console.error("[signature] could not read the image"); return null; });
 }
 
 /** Every export records what was exported, with which filters, how many rows, and whether it was redacted. */

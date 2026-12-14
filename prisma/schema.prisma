@@ -109,7 +109,9 @@ enum IdType {
 
 model Person {
   id             String        @id @default(cuid())
-  personCode     String        @unique          // P-000412, used as the Meeting Mode alias
+  // Latest application number in this person's role: P-05 (patient) or A-05 (applicant) for
+  // application 05; N-12 until their first application is saved. Also the Meeting Mode alias.
+  personCode     String        @unique
   fullName       String
   fatherName     String?
   husbandName    String?
@@ -228,7 +230,31 @@ model Bank {
   isOwnAccount Boolean @default(false)           // MHF's own account, used as cheque source
   payments  Payment[]
   donations Donation[]
+  expenses  Expense[]
+  transfersOut BankTransfer[] @relation("from")
+  transfersIn  BankTransfer[] @relation("to")
   deletedAt DateTime?
+}
+
+// Money moved between two accounts, or between an account and cash in hand (null). The fund it
+// belongs to never changes; only where it is kept.
+model BankTransfer {
+  id           String   @id @default(cuid())
+  fromBankId   String?
+  fromBank     Bank?    @relation("from", fields: [fromBankId], references: [id])
+  toBankId     String?
+  toBank       Bank?    @relation("to", fields: [toBankId], references: [id])
+  fundId       String
+  fund         Fund     @relation(fields: [fundId], references: [id])
+  amountPaise  BigInt
+  transferDate DateTime
+  note         String?
+  createdById  String
+  createdAt    DateTime @default(now())
+  deletedAt    DateTime?
+
+  @@index([fundId])
+  @@index([transferDate])
 }
 
 // ─────────────────────────── funds ───────────────────────────
@@ -265,6 +291,7 @@ model Fund {
   donations Donation[]
   payments  Payment[]
   expenses  Expense[]
+  transfers BankTransfer[]
 }
 
 // ─────────────────────────── applications ───────────────────────────
@@ -306,9 +333,9 @@ enum PatientRelation {
 
 model Application {
   id              String            @id @default(cuid())
-  caseNo          String            @unique       // MHF/2026-27/00123
+  caseNo          String            @unique       // MHF/2026-27/05
   fiscalYear      String                          // "2026-27"
-  serial          Int                             // sequence within fiscalYear
+  serial          Int                             // 1, 2, 3… never restarts; 0 on a draft
   applicationDate DateTime          @default(now())
 
   // Block A + B
@@ -439,7 +466,7 @@ enum PaymentStatus {
 
 model Payment {
   id            String         @id @default(cuid())
-  voucherNo     String         @unique            // V/2026-27/00456
+  voucherNo     String         @unique            // V/2026-27/01
   applicationId String
   application   Application    @relation(fields: [applicationId], references: [id])
   fundId        String
@@ -492,7 +519,7 @@ enum ExpenseCategory {
 
 model Expense {
   id          String          @id @default(cuid())
-  voucherNo   String          @unique             // E/2026-27/00089
+  voucherNo   String          @unique             // E/2026-27/01
   category    ExpenseCategory
   description String
   amountPaise BigInt
@@ -501,6 +528,8 @@ model Expense {
   fund        Fund            @relation(fields: [fundId], references: [id])
   paidTo      String?
   mode        PaymentMode     @default(CASH)
+  bankId      String?                             // the account it was paid from; null = cash
+  bank        Bank?           @relation(fields: [bankId], references: [id])
   referenceNo String?
   createdById String
   createdAt   DateTime        @default(now())
@@ -525,10 +554,10 @@ enum DonorType {
 
 model Donor {
   id          String    @id @default(cuid())
-  donorCode   String    @unique                   // D-00231
+  donorCode   String    @unique                   // D-01
   name        String
   type        DonorType @default(INDIVIDUAL)
-  phone       String?
+  phone       String?                             // +<country code><number>, optional
   email       String?
   addressLine String?
   city        String?
@@ -548,7 +577,7 @@ model Donor {
 
 model Donation {
   id          String      @id @default(cuid())
-  receiptNo   String      @unique                 // R/2026-27/01234
+  receiptNo   String      @unique                 // R/2026-27/01
   donorId     String
   donor       Donor       @relation(fields: [donorId], references: [id])
   fundId      String
@@ -562,6 +591,8 @@ model Donation {
   chequeNo    String?
   purposeNote String?                             // "for dialysis cases", earmarking
   earmarkApplicationId String?                    // donor gave for a specific case
+  bookNo      String?                             // printed receipt book, when entered from one
+  bookPage    Int?                                // page (receipt) number in that book
   isReceiptIssued Boolean @default(false)
   cancelledAt DateTime?                           // cancelled → receipt number void, never reused
   cancelReason String?
@@ -574,6 +605,7 @@ model Donation {
 
   @@index([donationDate])
   @@index([donorId])
+  @@index([bookNo, bookPage])
 }
 
 // ─────────────────────────── files ───────────────────────────
@@ -592,6 +624,7 @@ enum AttachmentType {
   DONATION_PROOF
   EXPENSE_BILL
   PHOTO
+  SIGNATURE // photo of the applicant's signature, printed on the application and payment receipt
   OTHER
 }
 

@@ -38,6 +38,12 @@ export async function putObject(key: string, body: Buffer, contentType: string) 
   await s3().send(new PutObjectCommand({ Bucket: bucket(), Key: key, Body: body, ContentType: contentType }));
 }
 
+/** The file itself, for pictures placed inside a generated PDF. */
+export async function getObjectBytes(key: string): Promise<Buffer> {
+  const r = await s3().send(new GetObjectCommand({ Bucket: bucket(), Key: key }));
+  return Buffer.from(await r.Body!.transformToByteArray());
+}
+
 export async function deleteObjects(keys: string[]) {
   if (!keys.length) return;
   await s3().send(new DeleteObjectsCommand({ Bucket: bucket(), Delete: { Objects: keys.map((Key) => ({ Key })), Quiet: true } }));

@@ -116,7 +116,7 @@ function Merge({ p, done }: { p: PersonFull; done: () => void }) {
       {!other ? (
         <>
           <FormField id="merge-q" label="Find the duplicate">
-            <TextInput id="merge-q" value={q} placeholder="Name, mobile or person code" onChange={async (e) => { setQ(e.target.value); setHits(e.target.value.trim().length >= 2 ? (await searchPeopleAction(e.target.value)).filter((h) => h.id !== p.id) : []); }} />
+            <TextInput id="merge-q" value={q} placeholder="Name, mobile or number (P-05)" onChange={async (e) => { setQ(e.target.value); setHits(e.target.value.trim().length >= 2 ? (await searchPeopleAction(e.target.value)).filter((h) => h.id !== p.id) : []); }} />
           </FormField>
           <ul className="divide-y divide-rule rounded-control border border-rule">
             {hits.map((h) => (

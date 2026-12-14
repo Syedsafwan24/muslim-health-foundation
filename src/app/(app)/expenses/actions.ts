@@ -22,7 +22,7 @@ export const createExpense = action("expenses.write", expenseSchema, async (inpu
   const expenseDate = fromDateInput(input.expenseDate);
   const voucherNo = await nextExpenseNo(tx, await fiscalYearFor(tx, expenseDate));
   const e = await tx.expense.create({
-    data: { voucherNo, category: input.category, description: input.description, amountPaise: input.amountPaise, expenseDate, fundId: fund.id, paidTo: input.paidTo, mode: input.mode, referenceNo: input.referenceNo, createdById: ctx.userId },
+    data: { voucherNo, category: input.category, description: input.description, amountPaise: input.amountPaise, expenseDate, fundId: fund.id, paidTo: input.paidTo, mode: input.mode, bankId: input.mode === "CASH" ? null : input.bankId, referenceNo: input.referenceNo, createdById: ctx.userId },
   });
   await audit({ action: "CREATE", entity: "Expense", entityId: e.id, summary: `Recorded expense ${voucherNo} of ${formatINR(input.amountPaise)}` });
   revalidatePath("/expenses");

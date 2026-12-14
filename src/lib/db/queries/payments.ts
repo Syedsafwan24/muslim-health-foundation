@@ -1,5 +1,6 @@
 import "server-only";
 import type { Payment, PaymentMode, PaymentStatus, PaymentTowards, Prisma } from "@prisma/client";
+import { asPatient } from "@/lib/person-no";
 import { prisma } from "@/lib/db";
 import { fyBounds } from "@/lib/fy/db";
 import { personRef, type ViewContext } from "@/lib/redact";
@@ -177,8 +178,8 @@ export async function listPayments(ctx: ViewContext, f: PaymentFilters) {
   );
   // The register has no identity beyond the payee name, which follows payeeMasked().
   const masked = payeeMasked(ctx);
-  const page: Page<PaymentView & { caseNo: string; reversed: boolean }> = {
-    rows: rows.map((p) => ({ ...paymentView(p, masked), caseNo: p.application.caseNo, reversed: reversedIds.has(p.id) })),
+  const page: Page<PaymentView & { caseNo: string; reversed: boolean; bankId: string | null }> = {
+    rows: rows.map((p) => ({ ...paymentView(p, masked), caseNo: p.application.caseNo, reversed: reversedIds.has(p.id), bankId: p.bankId })),
     total,
     page: f.page ?? 1,
     pageSize: PAGE_SIZE,
@@ -189,12 +190,12 @@ export async function listPayments(ctx: ViewContext, f: PaymentFilters) {
 export async function getPayment(ctx: ViewContext, id: string) {
   const p = await prisma.payment.findFirst({
     where: { id },
-    include: { hospital: true, bank: true, fund: true, application: { select: { id: true, caseNo: true, patient: true } } },
+    include: { hospital: true, bank: true, fund: true, application: { select: { id: true, caseNo: true, serial: true, patient: true } } },
   });
   if (!p) return null;
   const reversed = (await prisma.payment.count({ where: { reversalOfId: p.id } })) > 0;
   return {
     ...paymentView(p, payeeMasked(ctx)), caseNo: p.application.caseNo, createdAt: p.createdAt,
-    patient: personRef(p.application.patient, ctx), hospitalCity: p.hospital?.city ?? null, reversed,
+    patient: personRef(asPatient(p.application), ctx), hospitalCity: p.hospital?.city ?? null, reversed,
   };
 }

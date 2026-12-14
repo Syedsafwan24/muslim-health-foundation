@@ -18,6 +18,7 @@ export const LIST_EXPORTS: Record<string, () => Promise<ListExport>> = {
   hospital: () => import("./lists/breakdown").then((m) => m.hospitalExport),
   disease: () => import("./lists/breakdown").then((m) => m.diseaseExport),
   payments: () => import("./lists/money").then((m) => m.paymentsExport),
+  ledger: () => import("./lists/money").then((m) => m.ledgerExport),
   donations: () => import("./lists/money").then((m) => m.donationsExport),
   donors: () => import("./lists/money").then((m) => m.donorsExport),
   expenses: () => import("./lists/money").then((m) => m.expensesExport),

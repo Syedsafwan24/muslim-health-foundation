@@ -84,7 +84,7 @@ enum IdType { AADHAAR VOTER_ID PAN RATION_CARD PASSPORT DRIVING_LICENCE OTHER NO
 
 model Person {
   id             String        @id @default(cuid())
-  personCode     String        @unique          // P-000412, used as the Meeting Mode alias
+  personCode     String        @unique          // P-05 / A-05: their latest application's number; N-01 before the first one. Meeting Mode alias
   fullName       String
   fatherName     String?
   husbandName    String?
@@ -193,6 +193,9 @@ model Bank {
   isOwnAccount Boolean @default(false)           // MHF's own account, used as cheque source
   payments  Payment[]
   donations Donation[]
+  expenses  Expense[]
+  transfersOut BankTransfer[] @relation("from")
+  transfersIn  BankTransfer[] @relation("to")
   deletedAt DateTime?
 }
 
@@ -243,9 +246,9 @@ enum PatientRelation {
 
 model Application {
   id              String            @id @default(cuid())
-  caseNo          String            @unique       // MHF/2026-27/00123
+  caseNo          String            @unique       // MHF/2026-27/05
   fiscalYear      String                          // "2026-27"
-  serial          Int                             // sequence within fiscalYear
+  serial          Int                             // 1, 2, 3… never restarts; 0 on a draft
   applicationDate DateTime          @default(now())
 
   // Block A + B
@@ -391,7 +394,7 @@ enum ExpenseCategory { RENT SALARY UTILITIES STATIONERY TRANSPORT EVENT MAINTENA
 
 model Expense {
   id          String          @id @default(cuid())
-  voucherNo   String          @unique             // E/2026-27/00089
+  voucherNo   String          @unique             // E/2026-27/01
   category    ExpenseCategory
   description String
   amountPaise BigInt
@@ -400,6 +403,8 @@ model Expense {
   fund        Fund            @relation(fields: [fundId], references: [id])
   paidTo      String?
   mode        PaymentMode     @default(CASH)
+  bankId      String?                             // the account it was paid from; null = cash
+  bank        Bank?           @relation(fields: [bankId], references: [id])
   referenceNo String?
   createdById String
   createdAt   DateTime        @default(now())
@@ -410,6 +415,20 @@ model Expense {
 
   @@index([expenseDate])
   @@index([category])
+}
+
+/// Money moved between two of the trust's accounts, or between one and cash in hand (null). The fund's balance is unchanged.
+model BankTransfer {
+  id           String   @id @default(cuid())
+  fromBankId   String?
+  toBankId     String?
+  fundId       String
+  amountPaise  BigInt                             // > 0; from ≠ to (database checks)
+  transferDate DateTime
+  note         String?
+  createdById  String
+  createdAt    DateTime @default(now())
+  deletedAt    DateTime?
 }
 
 // ─────────────────────────── money in ───────────────────────────
@@ -455,6 +474,8 @@ model Donation {
   chequeNo    String?
   purposeNote String?                             // "for dialysis cases", earmarking
   earmarkApplicationId String?                    // donor gave for a specific case
+  bookNo      String?                             // printed receipt book, when entered from one
+  bookPage    Int?                                // page (receipt) number in that book
   isReceiptIssued Boolean @default(false)
   createdById String
   createdAt   DateTime    @default(now())
@@ -483,6 +504,7 @@ enum AttachmentType {
   DONATION_PROOF
   EXPENSE_BILL
   PHOTO
+  SIGNATURE              // photo of the applicant's signature, printed on the application and payment receipt
   OTHER
 }
 
@@ -525,8 +547,8 @@ model Setting {
   updatedAt DateTime @updatedAt
 }
 
-model Counter {                                   // FY-scoped serial generation, row-locked
-  id     String @id                               // "case:2026-27", "voucher:2026-27"
+model Counter {                                   // serial generation, row-locked
+  id     String @id                               // "case", "donor", "person", "voucher:2026-27", "receipt:2026-27", "expense:2026-27"
   value  Int    @default(0)
 }
 ```
@@ -538,6 +560,7 @@ model Counter {                                   // FY-scoped serial generation
 | Value | Formula |
 |---|---|
 | Fund balance | `openingBalance + Σ donations − Σ payments(status ≠ CANCELLED) − Σ expenses` |
+| Bank holding, per fund | `Σ donations in − Σ live payments − Σ expenses ± transfers` for that bank. Cash, entries with no bank, and fund opening balances are "Cash in hand". All accounts together equal the fund balance |
 | Person lifetime aid | `Σ payments.amount` over applications where `patientId = person.id`, status `PAID` |
 | Hospital total paid | `Σ payments.amount` where `hospitalId = h.id` and status ∈ {ISSUED, CLEARED} |
 | Hospital patient count | `count(distinct application.patientId)` for that hospital |
@@ -550,9 +573,13 @@ model Counter {                                   // FY-scoped serial generation
 ```ts
 // inside a transaction, SELECT ... FOR UPDATE on Counter
 const fy = getFiscalYear(new Date());          // "2026-27"
-const n  = await nextCounter(tx, `case:${fy}`);
-const caseNo = `MHF/${fy}/${String(n).padStart(5, '0')}`;
+const n  = await nextCounter(tx, "case");      // runs on across years
+const caseNo = `MHF/${fy}/${String(n).padStart(2, '0')}`;
 ```
+Numbers start at 01. The application number never restarts; vouchers, receipts and expenses restart each
+year. On application 05 the patient is P-05 and the applicant A-05 (`src/lib/person-no.ts`). Number columns
+use the `numeric_text` collation, so 100 sorts after 99.
+
 Never generate serials with `count() + 1`.
 
 ## Seed data required

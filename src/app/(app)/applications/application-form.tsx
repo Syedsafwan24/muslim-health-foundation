@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Controller, useForm, useWatch, type FieldPath, type UseFormReturn } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
-import { AlertTriangle, Check, Search, UserPlus } from "lucide-react";
+import { AlertTriangle, Camera, Check, Search, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { FormField, MoneyInput, Select, TextArea, TextInput } from "@/components/app/inputs";
@@ -15,6 +15,7 @@ import { toDateInput } from "@/lib/fy";
 import { GENDER, MARITAL, options, PAYMENT_MODE, RELATION, religionOptions, TOWARDS, spouseLabel } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 import { checkDuplicates, loadPerson, saveApplication, submitApplication } from "./actions";
+import { uploadAttachments } from "./attachment-actions";
 import { useAddDialog, type AddKind } from "./add-dialog";
 import { searchPeopleAction } from "../prefs-actions";
 import { DiscardDraft, DocumentSlots, type SlotFile } from "./[id]/case-client";
@@ -90,6 +91,31 @@ export function ApplicationForm({
   const { handleSubmit, trigger, getValues, setValue, formState } = form;
   const same = useWatch({ control: form.control, name: "patientIsApplicant" });
 
+  // The signature photo waits here until the draft has an id to attach it to.
+  const signatureFile = useRef<File | null>(null);
+  const savedSignature = docs?.files.find((f) => f.type === "SIGNATURE" && !f.locked);
+  const [signature, setSignature] = useState<string | null>(savedSignature ? `/api/files/${savedSignature.id}` : null);
+  const pickSignature = (file: File) => {
+    signatureFile.current = file;
+    setSignature(URL.createObjectURL(file));
+    startSave(async () => {
+      if (!(await save(true)) && signatureFile.current) toast.message("The signature is saved as soon as the applicant's name is filled in.");
+    });
+  };
+  const sendSignature = async (applicationId: string) => {
+    const file = signatureFile.current;
+    if (!file) return;
+    signatureFile.current = null;
+    const fd = new FormData();
+    fd.set("applicationId", applicationId);
+    fd.set("type", "SIGNATURE");
+    fd.append("files", file);
+    const r = await uploadAttachments(fd);
+    if (!r.ok) { setSignature(null); return void toast.error(`The signature was not saved. ${r.error}`); }
+    setSignature(`/api/files/${r.data.ids[0]}`); // the cleaned-up picture that will be printed
+    toast.success("Signature saved");
+  };
+
   /** Save as draft. Returns the saved id, or null if nothing could be saved yet. Saves run one at a time. */
   const save = useCallback(
     async (quiet: boolean): Promise<string | null> => {
@@ -133,6 +159,7 @@ export function ApplicationForm({
       setValue("applicant.personId", r.data.applicantId, { shouldDirty: false });
       if (!values.patientIsApplicant && values.patient) setValue("patient.personId", r.data.patientId, { shouldDirty: false });
       setNameWarning(r.data.nameInProblem);
+      await sendSignature(r.data.id);
       if (!quiet) toast.success(isDraft ? "Draft saved" : `Case ${r.data.caseNo} saved`);
       return r.data.id;
   }
@@ -157,8 +184,8 @@ export function ApplicationForm({
 
   const stepFields: Record<number, FieldPath<ApplicationInput>[]> = {
     0: ["applicationDate", "applicant"],
-    1: ["patientIsApplicant", "patient", "relation", "dependentCount"],
-    2: ["case", "eligibility"],
+    1: ["patientIsApplicant", "patient", "relation", "dependentCount", "eligibility"],
+    2: ["case"],
     3: [],
     4: ["case.approvedAmountPaise"],
   };
@@ -258,6 +285,7 @@ export function ApplicationForm({
                 <TextInput id="applicationDate" type="date" {...form.register("applicationDate")} />
               </FormField>
               <PersonBlock form={form} block="applicant" known={known.applicant} onPick={(pid) => pickPerson("applicant", pid)} onClear={() => { setValue("applicant", emptyPerson()); setKnown((k) => ({ ...k, applicant: null })); }} />
+              <SignatureField url={signature} busy={saving} onPick={pickSignature} />
             </div>
           )}
           {step === 1 && (
@@ -281,6 +309,12 @@ export function ApplicationForm({
                     <Select id="relation" {...form.register("relation")} options={options(RELATION).filter((o) => o.value !== "SELF")} />
                   </FormField>
                 )}
+                <FormField id="monthlyIncomePaise" label="Monthly income of the patient" hint="Leave empty if the patient earns nothing">
+                  <Controller control={form.control} name="eligibility.monthlyIncomePaise" render={({ field }) => <MoneyInput id="monthlyIncomePaise" value={field.value as bigint | null} onChange={field.onChange} />} />
+                </FormField>
+                <FormField id="familyIncomePaise" label="Family income (per month)" hint="Everyone in the household together">
+                  <Controller control={form.control} name="eligibility.familyIncomePaise" render={({ field }) => <MoneyInput id="familyIncomePaise" value={field.value as bigint | null} onChange={field.onChange} />} />
+                </FormField>
               </div>
             </div>
           )}
@@ -431,6 +465,29 @@ function PersonBlock({ form, block, known, onPick, onClear }: {
   );
 }
 
+/** The applicant signs on paper at the start; a photo of it prints on the application and payment receipt. */
+function SignatureField({ url, busy, onPick }: { url: string | null; busy: boolean; onPick: (f: File) => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [shown, setShown] = useState(true); // a HEIC photo cannot be previewed until it is converted
+  useEffect(() => setShown(true), [url]);
+  return (
+    <div className="border-t border-rule pt-6">
+      <h3 className="text-h3">Signature of the applicant / patient</h3>
+      <p id="signature-hint" className="mt-1 text-ui text-slate-body">Ask them to sign on white paper, then take a photo of it. It is printed on the application and the payment receipt.</p>
+      <div className="mt-3 flex flex-wrap items-center gap-4">
+        {url && (
+          <span className="grid h-24 w-64 max-w-full place-items-center rounded-control border border-rule bg-white p-2">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {shown ? <img src={url} alt="Signature" className="max-h-full max-w-full object-contain" onError={() => setShown(false)} /> : <span className="text-ui text-slate-body">Photo chosen</span>}
+          </span>
+        )}
+        <Button type="button" variant="outline" disabled={busy} onClick={() => input.current?.click()} aria-describedby="signature-hint"><Camera aria-hidden /> {url ? "Change the signature" : "Add signature photo"}</Button>
+        <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,image/heic,.heic" className="sr-only" tabIndex={-1} aria-label="Signature photo" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) onPick(f); }} />
+      </div>
+    </div>
+  );
+}
+
 function PersonSearch({ onPick }: { onPick: (id: string) => void }) {
   const [q, setQ] = useState("");
   const [hits, setHits] = useState<Awaited<ReturnType<typeof searchPeopleAction>>>([]);
@@ -445,7 +502,7 @@ function PersonSearch({ onPick }: { onPick: (id: string) => void }) {
       <label htmlFor="person-search" className="text-label">Search existing person</label>
       <div className="relative mt-1.5">
         <Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-body" />
-        <TextInput id="person-search" className="pl-9" placeholder="Name, mobile or person code…" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" />
+        <TextInput id="person-search" className="pl-9" placeholder="Name, mobile or number (P-05)…" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" />
       </div>
       {hits.length > 0 && (
         <ul className="mt-2 divide-y divide-rule rounded-control border border-rule">
@@ -497,12 +554,6 @@ function CaseBlock({ form, masters, nameWarning, ask }: { form: UseFormReturn<Ap
         </FormField>
         <FormField id="hospitalId" label="Name of the hospital" error={e.hospitalId?.message} required>
           <Select id="hospitalId" {...register("case.hospitalId")} options={masters.hospitals.map((h) => ({ value: h.id, label: h.label }))} placeholder="Choose the hospital" invalid={!!e.hospitalId} onCreate={ask("hospital")} createLabel={(t) => (t ? `Add new hospital “${t}”` : "Add new hospital")} />
-        </FormField>
-        <FormField id="monthlyIncomePaise" label="Monthly income of the patient" hint="Leave empty if the patient earns nothing">
-          <Controller control={control} name="eligibility.monthlyIncomePaise" render={({ field }) => <MoneyInput id="monthlyIncomePaise" value={field.value as bigint | null} onChange={field.onChange} />} />
-        </FormField>
-        <FormField id="familyIncomePaise" label="Family income (per month)" hint="Everyone in the household together">
-          <Controller control={control} name="eligibility.familyIncomePaise" render={({ field }) => <MoneyInput id="familyIncomePaise" value={field.value as bigint | null} onChange={field.onChange} />} />
         </FormField>
       </div>
     </div>

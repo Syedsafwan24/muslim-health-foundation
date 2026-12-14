@@ -7,6 +7,7 @@ import { verifyPassword } from "@/lib/auth";
 import type { Tx } from "@/lib/db";
 import { formatINR } from "@/lib/money";
 import { LIVE_PAYMENT } from "@/lib/db/queries/shared";
+import { assertNotOverdrawn, lockFund, syncPersonCodes } from "@/lib/db/writes";
 import { id } from "@/lib/validators";
 
 // Super-admin deletes for records entered by mistake (e.g. test entries). Nothing is erased
@@ -47,6 +48,7 @@ export const deleteCase = action("records.delete", input, async ({ id, reason, p
   }
   await tx.application.update({ where: { id }, data: { deletedAt: new Date() } });
   await tx.attachment.updateMany({ where: { applicationId: id, deletedAt: null }, data: { deletedAt: new Date() } });
+  await syncPersonCodes(tx, [a.applicantId, a.patientId]);
   await audit({ action: "DELETE", entity: "Application", entityId: id, summary: `Deleted case ${a.caseNo}`, reason });
   revalidatePath("/applications");
   return { id };
@@ -96,5 +98,31 @@ export const deleteDisease = action("records.delete", input, async ({ id, reason
   await tx.disease.update({ where: { id }, data: { deletedAt: new Date() } });
   await audit({ action: "DELETE", entity: "Disease", entityId: id, summary: `Deleted disease ${d.name}`, reason });
   revalidatePath("/diseases");
+  return { id };
+});
+
+/** A donation entered by mistake. Refused when its money has already been paid out of the fund. */
+export const deleteDonation = action("records.delete", input, async ({ id, reason, password }, { ctx, tx, audit }) => {
+  await confirm(ctx, password);
+  const d = await tx.donation.findFirst({ where: { id } });
+  if (!d) throw new UserError("That donation has already been deleted.");
+  await lockFund(tx, d.fundId);
+  await tx.donation.update({ where: { id }, data: { deletedAt: new Date() } });
+  await assertNotOverdrawn(tx, d.fundId);
+  await audit({ action: "DELETE", entity: "Donation", entityId: id, summary: `Deleted donation ${d.receiptNo} of ${formatINR(d.amountPaise)}`, reason });
+  revalidatePath("/donations");
+  return { id };
+});
+
+/** A donor. Refused while they have any donation, cancelled ones included. */
+export const deleteDonor = action("records.delete", input, async ({ id, reason, password }, { ctx, tx, audit }) => {
+  await confirm(ctx, password);
+  const d = await tx.donor.findFirst({ where: { id } });
+  if (!d) throw new UserError("That donor has already been deleted.");
+  const gifts = await tx.donation.count({ where: { donorId: id } });
+  if (gifts) throw new UserError(`${d.donorCode} has ${gifts} donation${gifts === 1 ? "" : "s"}. Delete ${gifts === 1 ? "it" : "those"} first.`);
+  await tx.donor.update({ where: { id }, data: { deletedAt: new Date() } });
+  await audit({ action: "DELETE", entity: "Donor", entityId: id, summary: `Deleted donor ${d.donorCode}`, reason });
+  revalidatePath("/donations/donors");
   return { id };
 });

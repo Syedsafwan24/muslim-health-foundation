@@ -21,7 +21,7 @@ const MAX_EDGE = 2500;
 /** Decompression-bomb guard: a tiny file can declare a huge canvas. 50 MP is well above any phone camera. */
 const MAX_INPUT_PIXELS = 50_000_000;
 /** Every case document (and a receipt standing in for the bill) carries the patient's name. */
-const IDENTITY_TYPES = new Set<AttachmentType>([...CASE_DOCUMENTS.map((d) => d.type), "RECEIPT", "MHF_APPLICATION_FORM"]);
+const IDENTITY_TYPES = new Set<AttachmentType>([...CASE_DOCUMENTS.map((d) => d.type), "RECEIPT", "MHF_APPLICATION_FORM", "SIGNATURE"]);
 
 /** Identify the file by its bytes, not by the name or the browser's claimed type. */
 function sniff(buf: Buffer): "pdf" | "jpeg" | "png" | "webp" | "heic" | null {
@@ -46,8 +46,21 @@ async function processImage(buf: Buffer, kind: "jpeg" | "png" | "webp" | "heic")
   return { body: await img.jpeg({ quality: 85 }).toBuffer(), mime: "image/jpeg", ext: "jpg" };
 }
 
+/**
+ * A photo of a signature on paper: grey, contrast stretched so the paper turns white, and the empty
+ * paper around it cut away, so it prints cleanly above the line. Always JPEG (the PDFs need it).
+ */
+async function processSignature(buf: Buffer) {
+  const clean = await sharp(buf, { failOn: "error", limitInputPixels: MAX_INPUT_PIXELS })
+    .rotate().resize({ width: 1400, height: 1400, fit: "inside", withoutEnlargement: true })
+    .flatten({ background: "#ffffff" }).greyscale().normalise({ lower: 1, upper: 60 }).png().toBuffer();
+  // trim() fails on a blank picture; the uncut one is still usable.
+  const cut = await sharp(clean).trim({ background: "#ffffff", threshold: 70 }).jpeg({ quality: 88 }).toBuffer().catch(() => null);
+  return { body: cut ?? (await sharp(clean).jpeg({ quality: 88 }).toBuffer()), mime: "image/jpeg", ext: "jpg" };
+}
+
 /** Upload one or more files of one type to a case. FormData: applicationId, type, containsIdentity, files[]. */
-export async function uploadAttachments(form: FormData): Promise<ActionResult<{ count: number }>> {
+export async function uploadAttachments(form: FormData): Promise<ActionResult<{ count: number; ids: string[] }>> {
   try {
     const ctx = await requireViewContext();
     assertPermission(ctx, "attachments.write");
@@ -59,6 +72,8 @@ export async function uploadAttachments(form: FormData): Promise<ActionResult<{ 
     const containsIdentity = IDENTITY_TYPES.has(type) || form.get("containsIdentity") !== "false";
     const files = form.getAll("files").filter((f): f is File => f instanceof File && f.size > 0);
     if (!files.length) throw new UserError("Choose at least one file.");
+    const isSignature = type === "SIGNATURE";
+    if (isSignature && files.length > 1) throw new UserError("Choose one photo of the signature.");
 
     const app = await prisma.application.findFirst({ where: { id: applicationId }, select: { id: true, caseNo: true, status: true, lockedAt: true, _count: { select: { attachments: { where: { deletedAt: null } } } } } });
     if (!app) throw new UserError("That case no longer exists.");
@@ -77,10 +92,11 @@ export async function uploadAttachments(form: FormData): Promise<ActionResult<{ 
       const kind = sniff(raw);
       if (!kind) throw new UserError("Only PDF, JPG, PNG, HEIC and WebP files can be uploaded.");
       let out: { body: Buffer; mime: string; ext: string; pages: number };
+      if (isSignature && kind === "pdf") throw new UserError("Upload the signature as a photo, not a PDF.");
       if (kind === "pdf") out = { body: raw, mime: "application/pdf", ext: "pdf", pages: pdfPages(raw) };
       else {
         try {
-          out = { ...(await processImage(raw, kind)), pages: 1 };
+          out = { ...(await (isSignature ? processSignature(raw) : processImage(raw, kind))), pages: 1 };
         } catch (e) {
           if (e instanceof Error && /pixel limit/i.test(e.message)) throw new UserError("This photo is too large. Take it again at a normal resolution.");
           throw new UserError(kind === "heic" ? "This HEIC photo could not be converted. Save it as JPG on the phone and upload again." : "One of the images could not be read. Check the file and try again.");
@@ -91,6 +107,7 @@ export async function uploadAttachments(form: FormData): Promise<ActionResult<{ 
 
     // Upload first, then record. If anything fails, remove what was uploaded so no orphans remain.
     const rows: ((typeof prepared)[number] & { key: string })[] = [];
+    const ids: string[] = [];
     try {
       for (const p of prepared) {
         const key = `applications/${app.id}/${randomUUID()}.${p.ext}`;
@@ -98,6 +115,8 @@ export async function uploadAttachments(form: FormData): Promise<ActionResult<{ 
         await putObject(key, p.body, p.mime);
       }
       await prisma.$transaction(async (tx) => {
+        // One signature per case: a new photo replaces the old one.
+        if (isSignature) await tx.attachment.updateMany({ where: { applicationId: app.id, type, deletedAt: null }, data: { deletedAt: new Date() } });
         for (const r of rows) {
           const a = await tx.attachment.create({
             data: {
@@ -105,6 +124,7 @@ export async function uploadAttachments(form: FormData): Promise<ActionResult<{ 
               checksumSha256: sha256(r.body), pageCount: r.pages, containsIdentity, applicationId: app.id, uploadedById: ctx.userId,
             },
           });
+          ids.push(a.id);
           await audit(tx, { actorId: ctx.userId, action: "CREATE", entity: "Attachment", entityId: a.id, summary: `Uploaded ${ATTACHMENT_TYPE[type].toLowerCase()} to case ${app.caseNo}` });
         }
       });
@@ -114,7 +134,7 @@ export async function uploadAttachments(form: FormData): Promise<ActionResult<{ 
       throw e;
     }
     revalidatePath(`/applications/${app.id}`);
-    return { ok: true, data: { count: rows.length } };
+    return { ok: true, data: { count: rows.length, ids } };
   } catch (e) {
     if (e instanceof UserError) return { ok: false, error: e.message };
     if (e instanceof ForbiddenError || e instanceof UnauthenticatedError) return { ok: false, error: e.message };

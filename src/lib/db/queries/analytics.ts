@@ -1,5 +1,6 @@
 import "server-only";
 import type { HospitalType, Prisma } from "@prisma/client";
+import { asPatient } from "@/lib/person-no";
 import { prisma } from "@/lib/db";
 import { monthKey } from "@/lib/fy";
 import { fyBounds, previousFy } from "@/lib/fy/db";
@@ -84,7 +85,7 @@ export async function getDashboard(ctx: ViewContext) {
           where: { status: { not: "DRAFT" } },
           orderBy: { applicationDate: "desc" },
           take: 5,
-          select: { id: true, caseNo: true, status: true, approvedAmountPaise: true, patient: { select: { id: true, personCode: true, fullName: true } }, hospital: { select: { name: true } }, disease: { select: { name: true } } },
+          select: { id: true, caseNo: true, serial: true, status: true, approvedAmountPaise: true, patient: { select: { id: true, personCode: true, fullName: true } }, hospital: { select: { name: true } }, disease: { select: { name: true } } },
         })
       : [],
     // Approved cases waiting longest for their money: case number and hospital only, never a name.
@@ -141,7 +142,7 @@ export async function getDashboard(ctx: ViewContext) {
     paidByMonth: flow.map((m) => ({ month: m.month, paid: m.disbursed })),
     recentCases: recentCases.map((a) => ({
       id: a.id, caseNo: a.caseNo, status: a.status, approvedPaise: approvedOnly(a.status, a.approvedAmountPaise),
-      patient: personRef(a.patient, ctx), hospitalName: a.hospital?.name ?? null, diseaseName: a.disease?.name ?? null,
+      patient: personRef(asPatient(a), ctx), hospitalName: a.hospital?.name ?? null, diseaseName: a.disease?.name ?? null,
     })),
     waiting: waiting.map((w) => ({
       id: w.id, caseNo: w.caseNo, since: w.decidedAt ?? w.applicationDate, hospitalName: w.hospital?.name ?? null,

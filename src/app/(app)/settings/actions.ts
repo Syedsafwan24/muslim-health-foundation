@@ -119,6 +119,7 @@ export const saveMaster = action("masters.write", masterSchema, async (input, { 
   }
   await audit({ action: id ? "UPDATE" : "CREATE", entity, entityId: rowId, summary: `${id ? "Updated" : "Added"} ${entity.replace(/([A-Z])/g, " $1").trim().toLowerCase()} ${rest.name}` });
   revalidatePath("/settings/masters");
+  revalidatePath("/banks");
   return { id: rowId };
 });
 
@@ -126,7 +127,7 @@ export const saveMaster = action("masters.write", masterSchema, async (input, { 
 export const deleteMaster = action("masters.write", z.object({ kind: z.enum(["area", "bank", "category", "disease"]), id }), async ({ kind, id }, { tx, audit }) => {
   const uses =
     kind === "area" ? await tx.person.count({ where: { areaId: id } })
-    : kind === "bank" ? (await tx.payment.count({ where: { bankId: id } })) + (await tx.donation.count({ where: { bankId: id } }))
+    : kind === "bank" ? (await tx.payment.count({ where: { bankId: id } })) + (await tx.donation.count({ where: { bankId: id } })) + (await tx.expense.count({ where: { bankId: id } })) + (await tx.bankTransfer.count({ where: { OR: [{ fromBankId: id }, { toBankId: id }] } }))
     : kind === "category" ? await tx.disease.count({ where: { categoryId: id } })
     : await tx.application.count({ where: { diseaseId: id } });
   if (uses) throw new UserError(`This is used by ${uses} record${uses === 1 ? "" : "s"}, so it cannot be removed.`);

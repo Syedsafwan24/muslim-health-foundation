@@ -186,12 +186,18 @@ age-band + gender bars, cases table.
 ## Donations `/donations`
 
 Tabs: Entries · Donors · Funds. Entries table with receipt no, date, donor, fund, amount, mode.
-Donor page shows lifetime total, donation history, annual statement button.
+"Enter receipt book" opens the page-range sheet. Super admin rows have Delete. Donor page shows lifetime total, donation history, annual statement button.
 
 ## Payments `/payments`
 
-Cheque register grouped by status. Bulk "mark cleared" with a date, for reconciling a bank
+Tabs: All money · Payments to patients. All money lists donations, payments and expenses with Money in and Money out
+columns. Payments to patients is the cheque register. Bulk "mark cleared" with a date, for reconciling a bank
 statement. Bounced payments surface on the linked case as a red banner.
+
+## Banks `/banks`
+
+Stat cards (in the bank accounts, cash in hand, cheques not yet cleared), then one row per account and one column per
+fund with totals, then the money moved between accounts. Buttons: Move money, Add bank.
 
 ## Reports `/reports`
 
@@ -272,7 +278,7 @@ on submit · Priority labels. Each is a simple CRUD table with soft delete and u
 
 ### Numbering
 Prefix and format for case numbers, voucher numbers, receipt numbers, person codes and donor
-codes. Preview of the next number for each. Locked once the first record of the FY exists.
+codes, with the next number for each. Numbers start at 01; the application number never restarts.
 
 ### Documents
 Max file size, allowed types, required checklist per case, retention note, EXIF stripping

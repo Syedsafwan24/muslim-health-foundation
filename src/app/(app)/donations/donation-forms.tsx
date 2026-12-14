@@ -10,6 +10,7 @@ import { Pencil, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { FormField, MoneyInput, Select, TextArea, TextInput } from "@/components/app/inputs";
+import { PhoneInput } from "@/components/app/phone-input";
 import { DONOR_TYPE, options, PAYMENT_MODE } from "@/lib/labels";
 import { toDateInput } from "@/lib/fy";
 import { donationSchema, donorSchema } from "@/lib/validators";
@@ -91,10 +92,10 @@ export function DonationDialog({ donors, funds, banks, defaultDonorId, initial }
               <Select id="d-fund" {...register("fundId")} options={funds.map((f) => ({ value: f.id, label: f.name }))} placeholder={funds.length ? "Choose the fund" : "No fund yet. Add one under Funds"} invalid={!!errors.fundId} />
             </FormField>
             <FormField id="d-mode" label="Mode"><Select id="d-mode" {...register("mode")} options={options(PAYMENT_MODE)} /></FormField>
-            {mode !== "CASH" && <FormField id="d-bank" label="Bank"><Select id="d-bank" {...register("bankId")} options={banks.map((b) => ({ value: b.id, label: b.label }))} placeholder="Choose the bank" /></FormField>}
+            {mode !== "CASH" && <FormField id="d-bank" label="Which bank account did it go into?"><Select id="d-bank" {...register("bankId")} options={banks.map((b) => ({ value: b.id, label: b.label }))} placeholder="Choose the bank" /></FormField>}
             {mode === "CHEQUE" && <FormField id="d-cheque" label="Cheque no."><TextInput id="d-cheque" {...register("chequeNo")} /></FormField>}
             {mode !== "CASH" && mode !== "CHEQUE" && <FormField id="d-ref" label="Reference / UTR"><TextInput id="d-ref" {...register("referenceNo")} /></FormField>}
-            <FormField id="d-earmark" label="For a specific case" hint="Case number, if the donor gave for one case"><TextInput id="d-earmark" placeholder="MHF/2026-27/00123" className="font-mono" {...register("earmarkCaseNo")} /></FormField>
+            <FormField id="d-earmark" label="For a specific case" hint="Case number, if the donor gave for one case"><TextInput id="d-earmark" placeholder="MHF/2026-27/05" className="font-mono" {...register("earmarkCaseNo")} /></FormField>
             <FormField id="d-purpose" label="Purpose note" className="sm:col-span-2"><TextInput id="d-purpose" placeholder="For example: for dialysis cases" {...register("purposeNote")} /></FormField>
           </div>
           <DialogFooter><Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button><Button type="submit" disabled={pending}>{initial ? "Save changes" : "Record donation"}</Button></DialogFooter>
@@ -112,8 +113,8 @@ export function DonationDialog({ donors, funds, banks, defaultDonorId, initial }
             <TextInput id="nd-name" value={nd.name} onChange={(e) => setNd({ ...nd, name: e.target.value })} autoFocus autoComplete="off" invalid={!!ndError} />
           </FormField>
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormField id="nd-type" label="Type"><Select id="nd-type" value={nd.type} onChange={(e) => setNd({ ...nd, type: e.target.value as keyof typeof DONOR_TYPE })} options={options(DONOR_TYPE)} /></FormField>
-            <FormField id="nd-phone" label="Phone"><TextInput id="nd-phone" value={nd.phone} onChange={(e) => setNd({ ...nd, phone: e.target.value })} /></FormField>
+            <FormField id="nd-phone" label="Mobile (WhatsApp)" hint="Optional" className="sm:col-span-2"><PhoneInput id="nd-phone" value={nd.phone} onChange={(phone) => setNd((d) => ({ ...d, phone }))} /></FormField>
+            <FormField id="nd-type" label="Type" className="sm:col-span-2"><Select id="nd-type" value={nd.type} onChange={(e) => setNd({ ...nd, type: e.target.value as keyof typeof DONOR_TYPE })} options={options(DONOR_TYPE)} /></FormField>
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => closeAdd(null)}>Cancel</Button>
@@ -129,7 +130,7 @@ export function DonationDialog({ donors, funds, banks, defaultDonorId, initial }
 export function DonorDialog({ initial }: { initial?: DonorInput & { id: string } }) {
   const [open, setOpen] = useState(false);
   const { pending, run } = useRun(() => setOpen(false));
-  const { register, handleSubmit, formState: { errors } } = useForm<DonorInput>({
+  const { register, handleSubmit, control, formState: { errors } } = useForm<DonorInput>({
     resolver: zodResolver(donorSchema),
     defaultValues: initial ?? { name: "", type: "INDIVIDUAL", phone: "", email: "", addressLine: "", city: "Bhatkal", country: "India", panLast4: "", isAnonymous: false, notes: "" },
   });
@@ -142,7 +143,9 @@ export function DonorDialog({ initial }: { initial?: DonorInput & { id: string }
           <div className="grid gap-4 sm:grid-cols-2">
             <FormField id="dn-name" label="Name" error={errors.name?.message} required className="sm:col-span-2"><TextInput id="dn-name" {...register("name")} /></FormField>
             <FormField id="dn-type" label="Type"><Select id="dn-type" {...register("type")} options={options(DONOR_TYPE)} /></FormField>
-            <FormField id="dn-phone" label="Phone"><TextInput id="dn-phone" {...register("phone")} /></FormField>
+            <FormField id="dn-phone" label="Mobile (WhatsApp)" error={errors.phone?.message} hint="Optional">
+              <Controller control={control} name="phone" render={({ field }) => <PhoneInput id="dn-phone" value={field.value} onChange={field.onChange} invalid={!!errors.phone} />} />
+            </FormField>
             <FormField id="dn-email" label="Email" error={errors.email?.message}><TextInput id="dn-email" {...register("email")} /></FormField>
             <FormField id="dn-pan" label="PAN, last 4" error={errors.panLast4?.message}><TextInput id="dn-pan" maxLength={4} {...register("panLast4")} /></FormField>
             <FormField id="dn-addr" label="Address" className="sm:col-span-2"><TextInput id="dn-addr" {...register("addressLine")} /></FormField>

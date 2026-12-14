@@ -1,5 +1,6 @@
 import "server-only";
 import type { AuditAction, Prisma } from "@prisma/client";
+import { parsePersonNo } from "@/lib/person-no";
 import { prisma } from "@/lib/db";
 import { can } from "@/lib/auth/permissions";
 import { getSettings } from "@/lib/settings";
@@ -42,7 +43,7 @@ export async function masterOptions() {
     prisma.hospital.findMany({ where: { isActive: true }, orderBy: { name: "asc" }, select: { id: true, name: true, city: true } }),
     prisma.diseaseCategory.findMany({ orderBy: { sortOrder: "asc" }, include: { diseases: { where: { deletedAt: null }, orderBy: { name: "asc" }, select: { id: true, name: true } } } }),
     prisma.area.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }),
-    prisma.bank.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true, branch: true, isOwnAccount: true } }),
+    prisma.bank.findMany({ orderBy: [{ isOwnAccount: "desc" }, { name: "asc" }], select: { id: true, name: true, branch: true, isOwnAccount: true } }),
     prisma.user.findMany({ where: { isActive: true }, orderBy: { name: "asc" }, select: { id: true, name: true } }),
   ]);
   return {
@@ -58,14 +59,14 @@ export async function masterOptions() {
 export async function mastersWithUsage() {
   const [areas, banks, categories, diseases, hospitals] = await Promise.all([
     prisma.area.findMany({ orderBy: { name: "asc" }, include: { _count: { select: { persons: true } } } }),
-    prisma.bank.findMany({ orderBy: { name: "asc" }, include: { _count: { select: { payments: true, donations: true } } } }),
+    prisma.bank.findMany({ orderBy: { name: "asc" }, include: { _count: { select: { payments: true, donations: true, expenses: true, transfersIn: true, transfersOut: true } } } }),
     prisma.diseaseCategory.findMany({ orderBy: { sortOrder: "asc" }, include: { _count: { select: { diseases: true } } } }),
     prisma.disease.findMany({ orderBy: [{ category: { sortOrder: "asc" } }, { name: "asc" }], include: { category: true, _count: { select: { applications: true } } } }),
     prisma.hospital.findMany({ orderBy: { name: "asc" }, include: { _count: { select: { applications: true, payments: true } } } }),
   ]);
   return {
     areas: areas.map((a) => ({ id: a.id, name: a.name, taluk: a.taluk, uses: a._count.persons })),
-    banks: banks.map((b) => ({ id: b.id, name: b.name, branch: b.branch, accountLast4: b.accountLast4, isOwnAccount: b.isOwnAccount, uses: b._count.payments + b._count.donations })),
+    banks: banks.map((b) => ({ id: b.id, name: b.name, branch: b.branch, accountLast4: b.accountLast4, isOwnAccount: b.isOwnAccount, uses: Object.values(b._count).reduce((s, n) => s + n, 0) })),
     categories: categories.map((c) => ({ id: c.id, name: c.name, sortOrder: c.sortOrder, uses: c._count.diseases })),
     diseases: diseases.map((d) => ({ id: d.id, name: d.name, categoryId: d.categoryId, categoryName: d.category.name, isChronic: d.isChronic, uses: d._count.applications })),
     hospitals: hospitals.map((h) => ({ id: h.id, name: h.name, city: h.city, isActive: h.isActive, uses: h._count.applications + h._count.payments })),
@@ -107,10 +108,11 @@ export async function globalSearch(ctx: ViewContext, q: string) {
   const term = q.trim();
   if (term.length < 2) return { cases: [], people: [], hospitals: [], donors: [], payments: [], donations: [], namesDisabled: ctx.meetingMode };
   const up = term.toUpperCase();
+  const no = parsePersonNo(term);
   const [cases, people, hospitals, donors, payments, donations] = await Promise.all([
-    can(ctx, "applications.read") ? prisma.application.findMany({ where: { caseNo: { contains: up } }, take: 6, select: { id: true, caseNo: true, status: true } }) : [],
+    can(ctx, "applications.read") ? prisma.application.findMany({ where: no ? { serial: no.serial } : { caseNo: { contains: up } }, take: 6, select: { id: true, caseNo: true, status: true } }) : [],
     !can(ctx, "people.read") ? [] : prisma.person.findMany({
-      where: { OR: [{ personCode: { contains: up } }, ...(ctx.meetingMode ? [] : [{ fullName: { contains: term, mode: "insensitive" as const } }, { mobile: { contains: term } }])] },
+      where: { OR: [{ personCode: { contains: up } }, ...(no ? [no.role === "P" ? { applicationsAsPatient: { some: { serial: no.serial, deletedAt: null } } } : { applicationsAsApplicant: { some: { serial: no.serial, deletedAt: null } } }] : []), ...(ctx.meetingMode ? [] : [{ fullName: { contains: term, mode: "insensitive" as const } }, { mobile: { contains: term } }])] },
       take: 6,
       select: { id: true, personCode: true, fullName: true },
     }),
@@ -154,7 +156,7 @@ export async function shellCounts(ctx: ViewContext) {
   if (can(ctx, "applications.write")) notices.push({ label: "Unfinished entries (drafts)", count: drafts, href: "/applications?status=DRAFT" });
   if (can(ctx, "payments.write")) {
     notices.push({ label: "Approved cases waiting for payment", count: toPay, href: "/applications?status=APPROVED,PARTIALLY_APPROVED,PAYMENT_PENDING" });
-    notices.push({ label: "Cheques not cleared after 30 days", count: uncleared, href: "/payments?uncleared30=1" });
+    notices.push({ label: "Cheques not cleared after 30 days", count: uncleared, href: "/payments/patients?uncleared30=1" });
   }
   const applicationsBadge = can(ctx, "payments.write") ? toPay : can(ctx, "applications.write") ? drafts : 0;
   const applicationsBadgeLabel = can(ctx, "payments.write") ? `${applicationsBadge} approved, waiting to be paid` : `${applicationsBadge} unfinished entries`;
@@ -162,16 +164,16 @@ export async function shellCounts(ctx: ViewContext) {
 }
 
 export async function numberingPreview(fy: string) {
-  const ids = [`case:${fy}`, `voucher:${fy}`, `receipt:${fy}`, `expense:${fy}`, "person", "donor"];
+  const ids = ["case", `voucher:${fy}`, `receipt:${fy}`, `expense:${fy}`, "donor"];
   const rows = await prisma.counter.findMany({ where: { id: { in: ids } } });
-  const next = (id: string) => (rows.find((r) => r.id === id)?.value ?? 0) + 1;
-  const pad = (n: number, w: number) => String(n).padStart(w, "0");
+  const next = (id: string) => String((rows.find((r) => r.id === id)?.value ?? 0) + 1).padStart(2, "0");
   return [
-    { series: "Case number", format: "MHF/{FY}/{5 digits}", next: `MHF/${fy}/${pad(next(`case:${fy}`), 5)}`, perFy: true },
-    { series: "Payment voucher", format: "V/{FY}/{5 digits}", next: `V/${fy}/${pad(next(`voucher:${fy}`), 5)}`, perFy: true },
-    { series: "Donation receipt", format: "R/{FY}/{5 digits}", next: `R/${fy}/${pad(next(`receipt:${fy}`), 5)}`, perFy: true },
-    { series: "Expense voucher", format: "E/{FY}/{5 digits}", next: `E/${fy}/${pad(next(`expense:${fy}`), 5)}`, perFy: true },
-    { series: "Person code", format: "P-{6 digits}", next: `P-${pad(next("person"), 6)}`, perFy: false },
-    { series: "Donor code", format: "D-{5 digits}", next: `D-${pad(next("donor"), 5)}`, perFy: false },
+    { series: "Application", format: "MHF/{FY}/{number}", next: `MHF/${fy}/${next("case")}`, perFy: false },
+    { series: "Patient on that application", format: "P-{application number}", next: `P-${next("case")}`, perFy: false },
+    { series: "Applicant on that application", format: "A-{application number}", next: `A-${next("case")}`, perFy: false },
+    { series: "Payment voucher", format: "V/{FY}/{number}", next: `V/${fy}/${next(`voucher:${fy}`)}`, perFy: true },
+    { series: "Donation receipt", format: "R/{FY}/{number}", next: `R/${fy}/${next(`receipt:${fy}`)}`, perFy: true },
+    { series: "Expense voucher", format: "E/{FY}/{number}", next: `E/${fy}/${next(`expense:${fy}`)}`, perFy: true },
+    { series: "Donor", format: "D-{number}", next: `D-${next("donor")}`, perFy: false },
   ];
 }

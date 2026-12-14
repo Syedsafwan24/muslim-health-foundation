@@ -1,6 +1,6 @@
 import "server-only";
 import path from "node:path";
-import { Circle, Document, Font, Page, Path, StyleSheet, Svg, Text, View, renderToBuffer } from "@react-pdf/renderer";
+import { Circle, Document, Font, Image, Page, Path, StyleSheet, Svg, Text, View, renderToBuffer } from "@react-pdf/renderer";
 import { LOGO_LETTERS } from "@/lib/logo";
 import type { ReactElement } from "react";
 
@@ -57,7 +57,7 @@ const s = StyleSheet.create({
   paperTitle: { fontSize: 12, fontWeight: 600, color: NAVY, textAlign: "center", marginBottom: 4 },
   // Labels sit on the value's first line (same size, so the baselines match); every dotted line in
   // a row is stretched to the row's bottom, so neighbours stay level when one value wraps.
-  line: { flexDirection: "row", marginTop: 8 },
+  line: { flexDirection: "row", marginTop: 5.5 }, // keeps the whole application on one A4 page
   lineCell: { flexDirection: "row" },
   lineLabel: { fontSize: 11.5, lineHeight: 1.35, fontWeight: 500, marginRight: 4 },
   lineValue: { flexGrow: 1, flexShrink: 1, flexBasis: 0, fontSize: 11.5, lineHeight: 1.35, paddingLeft: 3, borderBottomWidth: 0.9, borderBottomColor: SLATE, borderBottomStyle: "dotted" },
@@ -171,6 +171,17 @@ function LongLn({ label, value }: { label: string; value: string }) {
 
 // ─────────────────────────── documents ───────────────────────────
 
+/** "Signature App / PT", with the signature photographed on the application above it when there is one. */
+function AppSignature({ signature, align = "left", top = 26 }: { signature: Buffer | null; align?: "left" | "right" | "center"; top?: number }) {
+  return (
+    <View style={{ alignItems: align === "right" ? "flex-end" : align === "center" ? "center" : "flex-start", marginTop: signature ? 6 : top }} wrap={false}>
+      {/* eslint-disable-next-line jsx-a11y/alt-text -- a PDF image, it has no alt */}
+      {signature && <Image src={{ data: signature, format: "jpg" }} style={{ height: 40, maxWidth: 150, objectFit: "contain" }} />}
+      <Text style={{ fontSize: 10.5, fontWeight: 600, marginTop: 2 }}>Signature App / PT</Text>
+    </View>
+  );
+}
+
 /** One person block of the paper form. Redacted people arrive already blanked by the server. */
 export type PaperPerson = {
   name: string; father: string; spouseLabel: string; spouse: string; address: string;
@@ -182,6 +193,8 @@ export type CaseSheetData = {
   applicant: PaperPerson; patient: PaperPerson | null; // null: the applicant is the patient
   relation: string; dependent: string; introducedBy: string; doctor: string;
   problem: string; approxExpense: string; approved: string; hospital: string; monthlyIncome: string; familyIncome: string;
+  /** JPEG bytes; null when there is none or identities are hidden. */
+  signature: Buffer | null;
   payments: { cheque: string; amount: string; bank: string; date: string; mode: string; towards: string; hospital: string; remark: string }[];
 };
 
@@ -202,8 +215,8 @@ function PersonLines({ who, p }: { who: "Applicant" | "Patient"; p: PaperPerson 
 export function CaseSheet({ org, d, printed }: { org: Org; d: CaseSheetData; printed: Printed }) {
   const pays = d.payments.length ? d.payments : [{ cheque: "", amount: "", bank: "", date: "", mode: "", towards: "", hospital: "", remark: "" }];
   return (
-    <Document title={`Case sheet ${d.caseNo}`}>
-      <Page size="A4" style={[s.page, { paddingTop: 28 }]}>
+    <Document title={`Application ${d.caseNo}`}>
+      <Page size="A4" style={[s.page, { paddingTop: 24, paddingBottom: 46 }]}>
         <Text style={s.continued} fixed render={({ pageNumber }) => (pageNumber > 1 ? `Application ${d.caseNo} (continued)` : "")} />
         <Letterhead org={org} />
         <Ln cells={[["Case no", `${d.caseNo} · ${d.status}`, COL.a + COL.b], ["Date:", d.date, COL.c]]} />
@@ -218,15 +231,15 @@ export function CaseSheet({ org, d, printed }: { org: Org; d: CaseSheetData; pri
         ) : (
           <Ln cells={[["Name of the Patient", "Same as the applicant", COL.a + COL.b], ["Dependent", d.dependent, COL.c]]} />
         )}
+        <Ln cells={[["Monthly income (patient)", d.monthlyIncome, COL.a + COL.b], ["Family income", d.familyIncome, COL.c]]} />
         <Ln cells={[["Applicant Relation with Patient", d.relation]]} />
         <Ln cells={[["Introduce by", d.introducedBy, COL.a], ["Attending Dr.", d.doctor, COL.b + COL.c]]} />
         <LongLn label="Major Problem of the Patient" value={d.problem} />
         {/* The last lines of the case stay with the applicant's signature. */}
         <View wrap={false}>
-          <Ln cells={[["Monthly income (patient)", d.monthlyIncome, COL.a + COL.b], ["Family income", d.familyIncome, COL.c]]} />
           <Ln cells={[["Approx Hospital Expenses", d.approxExpense, COL.a + COL.b], ["Approved", d.approved, COL.c]]} />
           <Ln cells={[["Name of the Hospital", d.hospital]]} />
-          <Text style={[s.paperSig, { textAlign: "right" }]}>Signature App / PT</Text>
+          <AppSignature signature={d.signature} align="right" />
         </View>
 
         <View style={s.solid} />
@@ -238,8 +251,8 @@ export function CaseSheet({ org, d, printed }: { org: Org; d: CaseSheetData; pri
             <Ln cells={[["Remark", p.remark]]} />
           </View>
         ))}
-        <View style={{ flexDirection: "row", justifyContent: "space-between" }} wrap={false}>
-          <Text style={[s.paperSig, { marginTop: 34 }]}>Signature App / PT</Text>
+        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end" }} wrap={false}>
+          <AppSignature signature={d.payments.length ? d.signature : null} top={34} />
           <Text style={[s.paperSig, { marginTop: 34 }]}>Signature of General Secretary</Text>
         </View>
         <Footer printed={printed} />
@@ -248,7 +261,7 @@ export function CaseSheet({ org, d, printed }: { org: Org; d: CaseSheetData; pri
   );
 }
 
-export type VoucherData = { voucherNo: string; caseNo: string; amount: string; words: string; fields: [string, string][]; reversal: boolean };
+export type VoucherData = { voucherNo: string; caseNo: string; amount: string; words: string; fields: [string, string][]; reversal: boolean; signature: Buffer | null };
 
 export function Voucher({ org, d, printed }: { org: Org; d: VoucherData; printed: Printed }) {
   return (
@@ -264,9 +277,13 @@ export function Voucher({ org, d, printed }: { org: Org; d: VoucherData; printed
             {d.fields.map(([l, v]) => <F key={l} label={l} value={v} wide={l === "Remark"} />)}
           </View>
         </View>
-        <View style={s.sigRow}>
+        <View style={[s.sigRow, { alignItems: "flex-end" }]}>
           <Text style={s.sig}>Prepared by</Text>
-          <Text style={s.sig}>Signature App / PT</Text>
+          <View style={{ width: "30%", alignItems: "center" }}>
+            {/* eslint-disable-next-line jsx-a11y/alt-text -- a PDF image, it has no alt */}
+            {d.signature && <Image src={{ data: d.signature, format: "jpg" }} style={{ height: 40, maxWidth: 140, objectFit: "contain" }} />}
+            <Text style={[s.sig, { width: "100%" }]}>Signature App / PT</Text>
+          </View>
           <Text style={s.sig}>Signature of General Secretary</Text>
         </View>
       </Frame>
@@ -276,7 +293,7 @@ export function Voucher({ org, d, printed }: { org: Org; d: VoucherData; printed
 
 export type PaymentReceiptData = {
   voucherNo: string; date: string; paidTo: string; amount: string; words: string; mode: string;
-  reference: { label: string; value: string }; fromBank: string; caseNo: string; patient: string; towards: string;
+  reference: { label: string; value: string }; fromBank: string; caseNo: string; patient: string; towards: string; signature: Buffer | null;
 };
 
 /** Given to the hospital or family: proof that MHF paid, by which transfer, for which case. */
@@ -299,8 +316,9 @@ export function PaymentReceipt({ org, d, printed }: { org: Org; d: PaymentReceip
         <Text style={{ marginTop: 16, fontSize: 11, lineHeight: 1.5 }}>
           {org.name} has paid the amount above towards the medical treatment of the patient named, under case {d.caseNo}.
         </Text>
-        <View style={{ flexDirection: "row", justifyContent: "space-between" }} wrap={false}>
+        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end" }} wrap={false}>
           <Text style={[s.paperSig, { marginTop: 48 }]}>For {org.name}{"\n"}(authorised signatory)</Text>
+          <AppSignature signature={d.signature} align="center" top={48} />
           <Text style={[s.paperSig, { marginTop: 48, textAlign: "right" }]}>Received by{"\n"}(name, signature and stamp)</Text>
         </View>
         <Footer printed={printed} />
@@ -309,23 +327,29 @@ export function PaymentReceipt({ org, d, printed }: { org: Org; d: PaymentReceip
   );
 }
 
-export type ReceiptData = { receiptNo: string; date: string; donor: string; address: string; pan: string; amount: string; words: string; fund: string; mode: string; reference: string; cancelled: boolean };
+export type ReceiptData = { receiptNo: string; date: string; donor: string; address: string; pan: string; amount: string; words: string; fund: string; mode: string; reference: string; cancelled: boolean; book: string | null };
 
 /** One dotted line of the receipt slip: a serif label, the value written on the dots. */
-function SlipLine({ label, value, after, afterValue, mono }: { label?: React.ReactNode; value?: string; after?: string; afterValue?: string; mono?: boolean }) {
-  const dots = { borderBottomWidth: 1, borderBottomColor: NAVY, borderBottomStyle: "dotted" as const, paddingLeft: 4, paddingBottom: 1, minHeight: 18 };
+function SlipLine({ label, value, after, afterValue, mono, top = 8 }: { label?: React.ReactNode; value?: string; after?: string; afterValue?: string; mono?: boolean; top?: number }) {
+  const dots = { borderBottomWidth: 1, borderBottomColor: NAVY, borderBottomStyle: "dotted" as const, paddingLeft: 4, paddingBottom: 1, minHeight: 15 };
+  const cell = { flexGrow: 1, flexShrink: 1, flexBasis: 0, fontSize: 11 };
+  const serif = { fontFamily: "Times-Roman", fontSize: 12 };
   return (
-    <View style={{ flexDirection: "row", alignItems: "flex-end", marginTop: 11 }} wrap={false}>
-      {label && <Text style={{ fontFamily: "Times-Roman", fontSize: 13.5, marginRight: 4 }}>{label}</Text>}
-      <Text style={[{ flexGrow: 1, flexShrink: 1, flexBasis: 0, fontSize: 12.5 }, dots, mono ? s.mono : {}]}>{value || " "}</Text>
-      {after && <Text style={{ fontFamily: "Times-Roman", fontSize: 13.5, marginHorizontal: 4 }}>{after}</Text>}
-      {after && <Text style={[{ flexGrow: 1, flexShrink: 1, flexBasis: 0, fontSize: 12.5 }, dots]}>{afterValue || " "}</Text>}
+    <View style={{ flexDirection: "row", alignItems: "flex-end", marginTop: top }} wrap={false}>
+      {label && <Text style={[serif, { marginRight: 4 }]}>{label}</Text>}
+      <Text style={[cell, dots, mono ? s.mono : {}]}>{value || " "}</Text>
+      {after && <Text style={[serif, { marginHorizontal: 4 }]}>{after}</Text>}
+      {after && <Text style={[cell, dots]}>{afterValue || " "}</Text>}
     </View>
   );
 }
 
+const CM = 72 / 2.54;
+/** The office prints receipts on 20 × 10 cm slips. Change the paper here if they order another size. */
+const SLIP: [number, number] = [20 * CM, 10 * CM];
+
 /**
- * Donation receipt, laid out like MHF's printed receipt book (half A4, landscape): seal, name and
+ * Donation receipt, laid out like MHF's printed receipt book on a 20 × 10 cm slip: seal, name and
  * address, receipt number in red, "Received with thanks from", amount in words, towards / by
  * cash or cheque, the boxed amount and the authorised signatory. Used for money into every fund.
  */
@@ -334,47 +358,48 @@ export function Receipt({ org, d, printed }: { org: Org; d: ReceiptData; printed
   const how = [d.mode, d.reference].filter(Boolean).join(" · ");
   return (
     <Document title={`Receipt ${d.receiptNo}`}>
-      <Page size="A5" orientation="landscape" style={{ fontFamily: "Sans", color: NAVY, paddingTop: 18, paddingHorizontal: 18, paddingBottom: 26 }}>
-        <View style={{ flexGrow: 1, borderWidth: 1.2, borderColor: NAVY, paddingTop: 12, paddingBottom: 14, paddingHorizontal: 22 }}>
+      <Page size={SLIP} style={{ fontFamily: "Sans", color: NAVY, paddingTop: 12, paddingHorizontal: 14, paddingBottom: 18 }}>
+        <View style={{ flexGrow: 1, borderWidth: 1.2, borderColor: NAVY, paddingTop: 7, paddingBottom: 8, paddingHorizontal: 16 }}>
           <View style={{ flexDirection: "row", alignItems: "center" }}>
-            <Seal size={62} />
-            <View style={{ flexGrow: 1, alignItems: "center", paddingLeft: 10 }}>
+            <Seal size={44} />
+            <View style={{ flexGrow: 1, alignItems: "center", paddingRight: 44 }}>
               <View style={{ flexDirection: "row", alignItems: "flex-end" }}>
-                <Text style={{ fontFamily: "Times-Bold", fontSize: 22, letterSpacing: 0.6 }}>{org.name.toUpperCase()}</Text>
-                <Text style={{ fontFamily: "Times-Roman", fontSize: 11, marginLeft: 4, marginBottom: 3 }}>(R)</Text>
+                <Text style={{ fontFamily: "Times-Bold", fontSize: 19, letterSpacing: 0.5 }}>{org.name.toUpperCase()}</Text>
+                <Text style={{ fontFamily: "Times-Roman", fontSize: 9, marginLeft: 3, marginBottom: 3 }}>(R)</Text>
               </View>
-              <Text style={{ fontSize: 11.5, textAlign: "center", marginTop: 3, maxWidth: 360 }}>{org.address || "Jamat Complex, 1st Floor, Near Noor Masjid, N.H.66, Bhatkal - 581 320"}</Text>
+              <Text style={{ fontSize: 9.5, textAlign: "center", marginTop: 2, maxWidth: 400 }}>{org.address || "Jamat Complex, 1st Floor, Near Noor Masjid, N.H.66, Bhatkal - 581 320"}</Text>
             </View>
           </View>
 
-          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", marginTop: 12 }}>
+          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", marginTop: 4 }}>
             <View style={{ flexDirection: "row", alignItems: "flex-end" }}>
-              <Text style={{ fontFamily: "Times-Roman", fontSize: 13.5 }}>Receipt No. </Text>
-              <Text style={{ fontFamily: "PlexMono", fontSize: 17, color: RED }}>{d.receiptNo}</Text>
+              <Text style={{ fontFamily: "Times-Roman", fontSize: 12 }}>Receipt No. </Text>
+              <Text style={{ fontFamily: "PlexMono", fontSize: 14, color: RED }}>{d.receiptNo}</Text>
+              {d.book ? <Text style={{ fontSize: 8.5, marginLeft: 8, marginBottom: 1.5 }}>{d.book}</Text> : null}
             </View>
-            <View style={{ width: 170 }}><SlipLine label="Date:" value={d.date} /></View>
+            <View style={{ width: 140 }}><SlipLine label="Date:" value={d.date} top={0} /></View>
           </View>
 
           <SlipLine label="Received with thanks from" value={d.donor} />
           <SlipLine value={d.address} />
           {/* Times has no rupee sign: that one glyph is drawn in the app font. */}
-          <SlipLine label={<><Text style={{ fontFamily: "Sans", fontSize: 12.5 }}>₹</Text> (In Words)</>} value={d.words.replace(/^Rupees\s+/, "")} />
+          <SlipLine label={<><Text style={{ fontFamily: "Sans", fontSize: 11 }}>₹</Text> (In Words)</>} value={d.words.replace(/^Rupees\s+/, "")} />
           <SlipLine label="towards" value={`${d.fund} fund`} after="by Cash / Cheque" afterValue={how} />
 
-          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", marginTop: "auto", paddingTop: 16 }}>
-            <View style={{ flexDirection: "row", alignItems: "center", borderWidth: 1.2, borderColor: NAVY, paddingVertical: 6, paddingHorizontal: 10, minWidth: 170 }}>
-              <Text style={{ fontSize: 20, fontWeight: 600 }}>{d.amount}</Text>
+          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", marginTop: "auto" }}>
+            <View style={{ borderWidth: 1.2, borderColor: NAVY, paddingVertical: 3, paddingHorizontal: 10, minWidth: 140 }}>
+              <Text style={{ fontSize: 17, fontWeight: 600 }}>{d.amount}</Text>
             </View>
             <View style={{ alignItems: "flex-end" }}>
-              {org.eightyGNo ? <Text style={{ fontSize: 8.5, marginBottom: 14, maxWidth: 230, textAlign: "right" }}>Eligible for deduction under section 80G of the Income-tax Act, 1961. Reg. no. {org.eightyGNo}{d.pan ? ` · Donor PAN ending ${d.pan}` : ""}</Text> : null}
-              <Text style={{ fontSize: 11.5 }}>Authorised Signatory</Text>
+              {org.eightyGNo ? <Text style={{ fontSize: 7, marginBottom: 10, maxWidth: 250, textAlign: "right" }}>Eligible for deduction under section 80G of the Income-tax Act, 1961. Reg. no. {org.eightyGNo}{d.pan ? ` · Donor PAN ending ${d.pan}` : ""}</Text> : null}
+              <Text style={{ fontSize: 10 }}>Authorised Signatory</Text>
             </View>
           </View>
         </View>
         {d.cancelled && (
-          <Text style={{ position: "absolute", top: 150, left: 120, fontSize: 64, fontFamily: "Times-Bold", color: RED, opacity: 0.22, transform: "rotate(-18deg)" }}>CANCELLED</Text>
+          <Text style={{ position: "absolute", top: 100, left: 120, fontSize: 58, fontFamily: "Times-Bold", color: RED, opacity: 0.22, transform: "rotate(-14deg)" }}>CANCELLED</Text>
         )}
-        <View style={{ position: "absolute", bottom: 9, left: 18, right: 18, flexDirection: "row", justifyContent: "space-between", fontSize: 7, color: SLATE }} fixed>
+        <View style={{ position: "absolute", bottom: 6, left: 14, right: 14, flexDirection: "row", justifyContent: "space-between", fontSize: 6.5, color: SLATE }}>
           <Text>{printed.reference}</Text>
           <Text>Printed by {printed.by} · {printed.at}</Text>
         </View>

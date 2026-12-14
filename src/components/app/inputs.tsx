@@ -10,7 +10,7 @@ export const inputClass =
 
 /** Indian grouping as you type (1,25,000); the value is BigInt paise. */
 export function MoneyInput({
-  value, onChange, id, invalid, disabled, placeholder, max, onOverMax, "aria-describedby": describedBy,
+  value, onChange, id, invalid, disabled, placeholder, max, onOverMax, onKeyDown, "data-book-nav": bookNav, "aria-describedby": describedBy,
 }: {
   value: bigint | null | undefined;
   onChange: (v: bigint | null) => void;
@@ -22,6 +22,8 @@ export function MoneyInput({
   max?: bigint | null;
   /** Called when a keystroke is ignored for going past `max`. */
   onOverMax?: () => void;
+  onKeyDown?: React.KeyboardEventHandler<HTMLInputElement>;
+  "data-book-nav"?: string;
   "aria-describedby"?: string;
 }) {
   const [text, setText] = useState(() => groupRupees(paiseToRupeeString(value)));
@@ -36,6 +38,8 @@ export function MoneyInput({
       <span aria-hidden className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-slate-body">₹</span>
       <input
         id={id}
+        onKeyDown={onKeyDown}
+        data-book-nav={bookNav}
         inputMode="decimal"
         autoComplete="off"
         className={cn(inputClass, "pl-8 tabular-nums")}

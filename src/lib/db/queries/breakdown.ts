@@ -1,6 +1,7 @@
 import "server-only";
 import type { Prisma } from "@prisma/client";
 import { startOfMonth, subMonths } from "date-fns";
+import { asPatient } from "@/lib/person-no";
 import { prisma } from "@/lib/db";
 import { byMonth } from "@/lib/fy";
 import { fyBounds } from "@/lib/fy/db";
@@ -59,7 +60,7 @@ export async function caseBreakdown(ctx: ViewContext, scope: { hospitalId: strin
   const perMonth = byMonth(payments, (p) => p.paymentDate);
   const casesPerMonth = byMonth(apps, (a) => a.applicationDate);
 
-  // Patients table: one row per person.
+  // Patients table: one row per person, numbered by their latest case here (apps are newest first).
   const people = new Map<string, { a: (typeof apps)[number]; cases: number; paid: bigint; last: Date }>();
   for (const a of apps) {
     const r = people.get(a.patientId) ?? { a, cases: 0, paid: 0n, last: a.applicationDate };
@@ -93,13 +94,13 @@ export async function caseBreakdown(ctx: ViewContext, scope: { hospitalId: strin
       cases: (casesPerMonth.get(m) ?? []).length,
     })),
     cases: apps.map((a) => ({
-      id: a.id, caseNo: a.caseNo, applicationDate: a.applicationDate, patient: personRef(a.patient, ctx),
+      id: a.id, caseNo: a.caseNo, applicationDate: a.applicationDate, patient: personRef(asPatient(a), ctx),
       gender: a.patient.gender, age: shownAge(a.patient),
       diseaseName: a.disease?.name ?? null, categoryName: a.disease?.category.name ?? null, hospitalName: a.hospital?.name ?? null,
       approvedPaise: approvedOnly(a.status, a.approvedAmountPaise), paidPaise: paidOf(a), status: a.status,
     })),
     patients: [...people.values()].map(({ a, cases, paid, last }) => ({
-      person: personRef(a.patient, ctx), gender: a.patient.gender, age: shownAge(a.patient),
+      person: personRef(asPatient(a), ctx), gender: a.patient.gender, age: shownAge(a.patient),
       ...(ctx.meetingMode ? {} : { city: a.patient.city }), cases, paidPaise: paid, lastCase: last,
     })),
     payments: payments.map((p) => ({

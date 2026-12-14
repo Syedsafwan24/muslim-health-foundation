@@ -7,9 +7,9 @@ import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { FormField, TextArea, TextInput } from "@/components/app/inputs";
-import { deleteCase, deleteDisease, deleteHospital, deletePerson } from "@/app/(app)/delete-actions";
+import { deleteCase, deleteDisease, deleteDonation, deleteDonor, deleteHospital, deletePerson } from "@/app/(app)/delete-actions";
 
-const RUN = { case: deleteCase, person: deletePerson, hospital: deleteHospital, disease: deleteDisease };
+const RUN = { case: deleteCase, person: deletePerson, hospital: deleteHospital, disease: deleteDisease, donation: deleteDonation, donor: deleteDonor };
 
 /** Super-admin delete: reason + password, then back to the list. The record is hidden, not erased. */
 /** Without `backTo` (a row button on a list) the list just refreshes. */

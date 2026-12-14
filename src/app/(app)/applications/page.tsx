@@ -11,7 +11,7 @@ import { fmtDate } from "@/lib/fy";
 import { formatINR } from "@/lib/money";
 import { AMOUNT_BANDS, GENDER, count, options } from "@/lib/labels";
 import { RowActions } from "./row-actions";
-import { AliasChip, EmptyState, MoneyText, PageHeader, Pill, StatCard, StatusBadge } from "@/components/app/bits";
+import { AliasChip, EmptyState, MoneyText, PageHeader, Pill, StatCard, StatusBadge, TwoLines } from "@/components/app/bits";
 import { ExportButton } from "@/components/app/export-button";
 import { CaseNo } from "@/components/app/inputs";
 import { DataTable } from "@/components/app/data-table";
@@ -32,7 +32,8 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
   const canCreate = can(ctx, "applications.write") && !ctx.meetingMode;
   // A Delete button on each row: drafts for anyone who enters cases, recorded cases for the super admin.
   const canDeleteCase = can(ctx, "records.delete") && !ctx.meetingMode;
-  const canDelete = canCreate || canDeleteCase;
+  const canPrint = can(ctx, "reports.export");
+  const hasActions = canPrint || canCreate || canDeleteCase;
 
   return (
     <>
@@ -63,7 +64,7 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
       )}
       <FilterBar
         filters={[
-          { name: "q", label: "Search", type: "search", placeholder: ctx.meetingMode ? "Case number or person code" : "Case number, name, mobile or person code" },
+          { name: "q", label: "Search", type: "search", placeholder: ctx.meetingMode ? "Case number or P-05 / A-05" : "Name, mobile, case number or P-05" },
           { name: "status", label: "Status", type: "select", options: [{ value: "DRAFT", label: "Draft" }, { value: "COMMITTEE_REVIEW", label: "Pending decision" }, { value: "APPROVED,PARTIALLY_APPROVED,PAYMENT_PENDING", label: "Not paid yet" }, { value: "PAID,CLOSED", label: "Paid" }, { value: "REJECTED", label: "Rejected" }] },
           { name: "hospital", label: "Hospital", type: "select", options: m.hospitals.map((h) => ({ value: h.id, label: h.label })) },
           { name: "disease", label: "Major problem", type: "select", options: m.categories.flatMap((c) => c.diseases.map((d) => ({ value: d.id, label: `${d.name} (${c.name})` }))) },
@@ -80,22 +81,19 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
         page={data.page}
         pageSize={data.pageSize}
         columns={[
-          { id: "caseNo", header: "Case no", sortKey: "caseNo", hideable: false, phone: "sub" },
-          { id: "date", header: "Date", sortKey: "date", hideable: false, phone: "sub" },
+          { id: "caseNo", header: "Case no and date", sortKey: "caseNo", hideable: false, phone: "sub" },
           { id: "patient", header: "Patient", sortKey: "patient", hideable: false, phone: "title" },
-          { id: "disease", header: "Major problem", sortKey: "disease", hideable: false, phone: "sub" },
-          { id: "hospital", header: "Hospital", sortKey: "hospital", hideable: false, phone: "sub" },
+          { id: "disease", header: "Problem and hospital", sortKey: "disease", hideable: false, phone: "sub" },
           { id: "approved", header: "Approved", align: "right", sortKey: "approved", hideable: false, phone: "amount" },
           { id: "paid", header: "Paid", align: "right", hideable: false, phoneHidden: true },
           { id: "status", header: "Status", sortKey: "status", hideable: false, phone: "badge" },
-          ...(canDelete ? [{ id: "actions", header: "Actions", hideable: false, className: "w-px whitespace-nowrap", phoneOptional: true }] : []),
+          ...(hasActions ? [{ id: "actions", header: "Actions", hideable: false, className: "w-px whitespace-nowrap", phoneOptional: true }] : []),
         ]}
         rows={data.rows.map((a) => ({
           id: a.id,
           href: `/applications/${a.id}`,
           cells: {
-            caseNo: <span className="whitespace-nowrap"><CaseNo value={a.caseNo} /></span>,
-            date: <time>{fmtDate(a.applicationDate)}</time>,
+            caseNo: <span className="whitespace-nowrap max-md:inline-flex max-md:gap-2"><CaseNo value={a.caseNo} /><time className="text-caption text-slate-body md:block">{fmtDate(a.applicationDate)}</time></span>,
             patient: a.patient.isRedacted ? (
               <AliasChip code={a.patient.personCode} />
             ) : (
@@ -107,8 +105,7 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
                 <span className="text-caption font-normal text-slate-body">{[a.gender && GENDER[a.gender], a.age != null && `${a.age} yrs`].filter(Boolean).join(" · ")}</span>
               </span>
             ),
-            disease: a.diseaseName ?? "—",
-            hospital: a.hospitalName ?? "—",
+            disease: <TwoLines top={a.diseaseName ?? "—"} under={a.hospitalName} />,
             approved: <MoneyText paise={a.approvedPaise} />,
             paid: <MoneyText paise={a.paidPaise || null} />,
             status: (
@@ -116,7 +113,7 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
                 <StatusBadge status={a.status} />
               </span>
             ),
-            ...((a.status === "DRAFT" ? canCreate : canDeleteCase) ? { actions: <RowActions id={a.id} caseNo={a.caseNo} draft={a.status === "DRAFT"} /> } : {}),
+            ...(hasActions ? { actions: <RowActions id={a.id} caseNo={a.caseNo} draft={a.status === "DRAFT"} canPrint={canPrint} canDelete={a.status === "DRAFT" ? canCreate : canDeleteCase} /> } : {}),
           },
         }))}
         footer={<>{count(data.total, "case")} · {formatINR(data.totals.approved)} approved · {formatINR(data.totals.paid)} paid</>}

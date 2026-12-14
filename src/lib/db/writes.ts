@@ -7,10 +7,11 @@ import { fyBounds, fyOfDate } from "@/lib/fy/db";
 import { fiscalYearFor, nextVoucherNo } from "@/lib/numbering";
 import { fundBalance } from "./queries/funds";
 import type { z } from "zod";
-import type { Tx } from "@/lib/db";
+import { includeDeleted, type Tx } from "@/lib/db";
 import { encryptId, identityHash } from "@/lib/crypto";
 import { diff } from "@/lib/audit";
 import { nextPersonCode } from "@/lib/numbering";
+import { personNo } from "@/lib/person-no";
 import { assertTransition, PAYABLE } from "@/lib/applications/transitions";
 import type { personSchema } from "@/lib/validators";
 import type { AuditEntry } from "@/lib/audit";
@@ -42,6 +43,28 @@ export async function savePerson(tx: Tx, input: z.output<typeof personSchema>, a
   const p = await tx.person.create({ data: { ...data, personCode, ageRecordedAt: ageYears != null ? new Date() : null } });
   await audit({ action: "CREATE", entity: "Person", entityId: p.id, summary: `Registered person ${personCode}` });
   return { id: p.id, personCode };
+}
+
+/**
+ * A person's own code is the number of their latest application: P-05 if they are its patient,
+ * A-05 if only its applicant. Call with everyone whose applications just changed, including people
+ * who are no longer on one, so a number is never held by two people.
+ */
+export async function syncPersonCodes(tx: Tx, personIds: string[]) {
+  const changes: { id: string; code: string }[] = [];
+  for (const id of new Set(personIds)) {
+    const p = await tx.person.findFirstOrThrow({ where: { id, ...includeDeleted }, select: { personCode: true } });
+    const latest = async (where: { patientId: string } | { applicantId: string }) =>
+      (await tx.application.aggregate({ where, _max: { serial: true } }))._max.serial ?? 0;
+    const [asPatient, asApplicant] = [await latest({ patientId: id }), await latest({ applicantId: id })];
+    const code = asPatient && asPatient >= asApplicant ? personNo("P", asPatient)
+      : asApplicant ? personNo("A", asApplicant)
+      : p.personCode.startsWith("N-") ? p.personCode : await nextPersonCode(tx);
+    if (code !== p.personCode) changes.push({ id, code });
+  }
+  // Two passes: the codes may be swapping between these people, and they are unique.
+  for (const c of changes) await tx.person.update({ where: { id: c.id }, data: { personCode: `~${c.id}` } });
+  for (const c of changes) await tx.person.update({ where: { id: c.id }, data: { personCode: c.code } });
 }
 
 /** Write a status change with its history row. */
@@ -80,6 +103,15 @@ export async function lockApplication(tx: Tx, id: string) {
 }
 export async function lockFund(tx: Tx, id: string) {
   await tx.$queryRaw`SELECT id FROM "Fund" WHERE id = ${id} FOR UPDATE`;
+}
+
+/** Money already paid out of a fund cannot be taken back out of it by editing, cancelling or deleting a donation. */
+export async function assertNotOverdrawn(tx: Tx, fundId: string) {
+  const balance = await fundBalance(fundId, tx);
+  if (balance < 0n) {
+    const f = await tx.fund.findFirst({ where: { id: fundId }, select: { name: true } });
+    throw new UserError(`This would leave the ${f?.name ?? ""} fund at ${formatINR(balance)}. That money has already been paid out.`);
+  }
 }
 
 /**

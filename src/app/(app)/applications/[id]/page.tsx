@@ -65,6 +65,11 @@ export default async function CasePage({ params, searchParams }: { params: Promi
         }
         actions={
           <>
+            {can(ctx, "reports.export") && (
+              <Button variant={a.status === "DRAFT" ? "outline" : "default"} asChild>
+                <a href={`/api/export/case-sheet?id=${a.id}`} target="_blank" rel="noopener"><Printer aria-hidden /> Print application</a>
+              </Button>
+            )}
             {a.canReveal && <RevealButton applicationId={a.id} caseNo={a.caseNo} />}
             {canWrite && (
               <Button variant="outline" asChild>
@@ -83,11 +88,6 @@ export default async function CasePage({ params, searchParams }: { params: Promi
             </span>
             {canReopen && <CaseDecisionButton id={a.id} caseNo={a.caseNo} kind="reopen" />}
             {canCloseFile && <CloseFileButton id={a.id} caseNo={a.caseNo} />}
-            {a.status !== "DRAFT" && can(ctx, "reports.export") && (
-              <Button variant="outline" asChild>
-                <a href={`/api/export/case-sheet?id=${a.id}`} target="_blank" rel="noopener"><Printer aria-hidden /> Case sheet</a>
-              </Button>
-            )}
             {a.status !== "DRAFT" && !a.masked && can(ctx, "records.delete") && <DeleteButton kind="case" id={a.id} name={`case ${a.caseNo}`} backTo="/applications" />}
           </>
         }
@@ -237,21 +237,25 @@ function PersonBlock({ title, p, extra }: { title: string; p: PersonView; extra?
 }
 
 function ApplicationTab({ a }: { a: A }) {
+  const household = (
+    <>
+      <Field label="Dependent">{a.dependentCount}</Field>
+      <Field label="Monthly income of the patient"><MoneyText paise={a.eligibility.monthlyIncomePaise} /></Field>
+      <Field label="Family income (per month)"><MoneyText paise={a.eligibility.familyIncomePaise} /></Field>
+    </>
+  );
   return (
     <div className="grid gap-6 xl:grid-cols-12">
       <div className="space-y-6 xl:col-span-8">
-        <PersonBlock title={a.patientIsApplicant ? "Applicant (also the patient)" : "Applicant"} p={a.applicant} />
-        {!a.patientIsApplicant && <PersonBlock title="Patient" p={a.patient} extra={<Field label="Dependent">{a.dependentCount}</Field>} />}
+        <PersonBlock title={a.patientIsApplicant ? "Applicant (also the patient)" : "Applicant"} p={a.applicant} extra={a.patientIsApplicant ? household : undefined} />
+        {!a.patientIsApplicant && <PersonBlock title="Patient" p={a.patient} extra={household} />}
         <SheetPanel title="Case">
           <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
             {!a.patientIsApplicant && <Field label="Applicant relation with patient">{RELATION[a.relation]}</Field>}
-            {a.patientIsApplicant && <Field label="Dependent">{a.dependentCount}</Field>}
             {!a.masked && <Field label="Introduced by">{a.introducedByName}</Field>}
             {!a.masked && <Field label="Attending Dr.">{a.attendingDoctor}</Field>}
             <Field label="Major problem of the patient" className="sm:col-span-2">{a.disease ? `${a.disease.name} (${a.disease.categoryName})` : <span className="whitespace-pre-line">{a.majorProblem}</span>}</Field>
             <Field label="Approx hospital expenses"><MoneyText paise={a.approxExpensePaise} /></Field>
-            <Field label="Monthly income of the patient"><MoneyText paise={a.eligibility.monthlyIncomePaise} /></Field>
-            <Field label="Family income (per month)"><MoneyText paise={a.eligibility.familyIncomePaise} /></Field>
             <Field label="Name of the hospital">{a.hospital ? `${a.hospital.name}${a.hospital.city ? `, ${a.hospital.city}` : ""}` : null}</Field>
           </dl>
         </SheetPanel>
@@ -389,7 +393,7 @@ async function PaymentsTab({ a, canPay, canManage }: { a: A; canPay: boolean; ca
             applicationId={a.id}
             remainingPaise={remaining > 0n ? remaining : 0n}
             funds={funds.map((f) => ({ id: f.id, name: f.name }))}
-            banks={m.banks.filter((b) => b.isOwnAccount).concat(m.banks.filter((b) => !b.isOwnAccount))}
+            banks={m.banks}
             hospitals={m.hospitals}
             defaultHospitalId={a.hospital?.id ?? null}
           />

@@ -17,18 +17,18 @@ import { createExpense } from "./actions";
 
 type Input = z.input<typeof expenseSchema>;
 
-export function ExpenseDialog({ funds }: { funds: { id: string; name: string }[] }) {
+export function ExpenseDialog({ funds, banks }: { funds: { id: string; name: string }[]; banks: { id: string; label: string; isOwnAccount: boolean }[] }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [pending, start] = useTransition();
-  const { register, handleSubmit, control, reset, formState: { errors } } = useForm<Input>({
+  const { register, handleSubmit, control, reset, watch, formState: { errors } } = useForm<Input>({
     resolver: zodResolver(expenseSchema),
-    defaultValues: { category: "STATIONERY", description: "", amountPaise: 0n, expenseDate: toDateInput(new Date()), fundId: funds.length === 1 ? funds[0].id : "", paidTo: "", mode: "CASH", referenceNo: "" },
+    defaultValues: { category: "STATIONERY", description: "", amountPaise: 0n, expenseDate: toDateInput(new Date()), fundId: funds.length === 1 ? funds[0].id : "", paidTo: "", mode: "CASH", bankId: banks.find((b) => b.isOwnAccount)?.id ?? "", referenceNo: "" },
   });
   return (
     <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) reset(); }}>
       <DialogTrigger asChild><Button><Plus aria-hidden /> Record expense</Button></DialogTrigger>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
         <form onSubmit={handleSubmit((v) => start(async () => {
           const r = await createExpense(v);
           if (r.ok) { toast.success(`Expense ${r.data.voucherNo} recorded`); setOpen(false); router.refresh(); }
@@ -45,6 +45,7 @@ export function ExpenseDialog({ funds }: { funds: { id: string; name: string }[]
             {funds.length > 1 && <FormField id="e-fund" label="Fund" required><Select id="e-fund" {...register("fundId")} options={funds.map((f) => ({ value: f.id, label: f.name }))} placeholder="Choose the fund" /></FormField>}
             <FormField id="e-paidto" label="Paid to"><TextInput id="e-paidto" {...register("paidTo")} /></FormField>
             <FormField id="e-mode" label="Mode"><Select id="e-mode" {...register("mode")} options={options(PAYMENT_MODE)} /></FormField>
+            {watch("mode") !== "CASH" && <FormField id="e-bank" label="Paid from which bank account?"><Select id="e-bank" {...register("bankId")} options={banks.map((b) => ({ value: b.id, label: b.label }))} placeholder="Choose the bank" /></FormField>}
             <FormField id="e-ref" label="Reference"><TextInput id="e-ref" {...register("referenceNo")} /></FormField>
           </div>
           <DialogFooter><Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button><Button type="submit" disabled={pending}>Record expense</Button></DialogFooter>

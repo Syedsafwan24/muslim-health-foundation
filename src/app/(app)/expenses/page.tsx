@@ -5,6 +5,7 @@ import { requirePage } from "@/lib/auth/context";
 import { can } from "@/lib/auth/permissions";
 import { expenseFilters, listExpenses } from "@/lib/db/queries/donations";
 import { activeFunds } from "@/lib/db/queries/funds";
+import { masterOptions } from "@/lib/db/queries/admin";
 import { readParams, type SearchParams } from "@/lib/params";
 import { fmtDate } from "@/lib/fy";
 import { formatINR } from "@/lib/money";
@@ -22,7 +23,8 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Sea
   const ctx = await requirePage("expenses.read");
   const p = await readParams(searchParams);
   const f = expenseFilters(p, ctx);
-  const [funds, data] = await Promise.all([activeFunds("expense"), listExpenses(ctx, { ...f, page: p.page() })]);
+  const [funds, data, m] = await Promise.all([activeFunds("expense"), listExpenses(ctx, { ...f, page: p.page() }), can(ctx, "expenses.write") ? masterOptions() : null]);
+  const record = m && funds.length > 0 && <ExpenseDialog funds={funds.map((x) => ({ id: x.id, name: x.name }))} banks={m.banks} />;
 
   // Zakat cannot pay running costs (open question 2). With no expense fund, there is nothing to record against.
   if (!funds.length && data.total === 0) {
@@ -46,7 +48,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Sea
         meta={<>The trust&apos;s own running costs{f.fy ? <>, FY {f.fy}</> : null}</>}
         actions={<>
           {can(ctx, "reports.export") && <ExportButton name="expenses" />}
-          {can(ctx, "expenses.write") && funds.length > 0 && <ExpenseDialog funds={funds.map((x) => ({ id: x.id, name: x.name }))} />}
+          {record}
         </>}
       />
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -94,7 +96,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Sea
             category: EXPENSE_CATEGORY[e.category],
             description: e.description,
             paidTo: e.paidTo ?? "—",
-            mode: PAYMENT_MODE[e.mode],
+            mode: <>{PAYMENT_MODE[e.mode]}{e.bankName && <span className="block text-caption text-slate-body">{e.bankName}</span>}</>,
             fund: <Pill tone={/zakat/i.test(e.fundName) ? "pending" : /general/i.test(e.fundName) ? "info" : "redacted"}>{e.fundName}</Pill>,
             amount: <MoneyText paise={e.amountPaise} />,
           },
@@ -103,7 +105,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Sea
         empty={
           ["q", "category", "fund", "mode", "amount", "from", "to"].some((k) => p.str(k))
             ? <EmptyState icon={Receipt}>No expenses match these filters. Clear a filter to see more.</EmptyState>
-            : <EmptyState icon={Receipt} action={can(ctx, "expenses.write") && funds.length > 0 ? <ExpenseDialog funds={funds.map((x) => ({ id: x.id, name: x.name }))} /> : undefined}>No expenses recorded{f.fy ? ` for FY ${f.fy}` : ""} yet.</EmptyState>
+            : <EmptyState icon={Receipt} action={record || undefined}>No expenses recorded{f.fy ? ` for FY ${f.fy}` : ""} yet.</EmptyState>
         }
       />
     </>

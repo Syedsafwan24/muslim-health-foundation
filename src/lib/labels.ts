@@ -54,7 +54,7 @@ export const ATTACHMENT_TYPE: Record<AttachmentType, string> = {
   MHF_APPLICATION_FORM: "Signed copy", AUTHORISATION_FORM: "Authorisation form",
   DISCHARGE_SUMMARY: "Discharge summary", PRESCRIPTION: "Prescription", LAB_REPORT: "Lab report",
   CHEQUE_COPY: "Cheque copy", RECEIPT: "Receipt", DONATION_PROOF: "Donation proof",
-  EXPENSE_BILL: "Expense bill", PHOTO: "Photo", OTHER: "Other",
+  EXPENSE_BILL: "Expense bill", PHOTO: "Photo", SIGNATURE: "Signature", OTHER: "Other",
 };
 
 /** Attachment types an accountant may open (financial only). */
@@ -77,6 +77,10 @@ export const AMOUNT_BANDS = {
   "gt5l": { label: "Over ₹5,00,000", min: 50_000_000n, max: null },
 } as const satisfies Record<string, { label: string; min: bigint | null; max: bigint | null }>;
 export type AmountBand = keyof typeof AMOUNT_BANDS;
+
+/** Address parts on one line. A part already written in the address (often the town) is not repeated. */
+export const addressText = (...parts: (string | null | undefined)[]) =>
+  parts.reduce<string>((s, p) => (!p || s.toLowerCase().includes(p.toLowerCase()) ? s : s ? `${s}, ${p}` : p), "");
 
 /** Religion choices on the form: the faiths common in and around Bhatkal, then Other. */
 export const RELIGIONS = ["Islam", "Hinduism", "Christianity", "Jainism", "Other"] as const;
@@ -122,4 +126,8 @@ export const CASE_DOCUMENTS = [
 ] as const satisfies readonly { type: AttachmentType; label: string; hint: string }[];
 
 /** "1 case", "3 cases", "1,200 patients". */
+/** Where a donation sits in the printed receipt book. */
+export const bookRef = (d: { bookNo: string | null; bookPage: number | null }) =>
+  d.bookPage == null ? null : d.bookNo ? `Book ${d.bookNo} · page ${d.bookPage}` : `Book page ${d.bookPage}`;
+
 export const count = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString("en-IN")} ${n === 1 ? one : many}`;

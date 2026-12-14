@@ -3,11 +3,11 @@ import { nextCounter, type Tx } from "@/lib/db";
 import { fmtDate } from "@/lib/fy";
 import { fyOfDate } from "@/lib/fy/db";
 
-// FY-scoped serials, generated inside the caller's transaction via the row-locked Counter.
-// Case number format is the proposal pending client confirmation (open question 6).
-const pad = (n: number, w: number) => String(n).padStart(w, "0");
+// Serials, generated inside the caller's transaction via the row-locked Counter. Numbers start at
+// 01. The application number never restarts; vouchers, receipts and expenses restart each year.
+const pad = (n: number) => String(n).padStart(2, "0");
 
-export const formatCaseNo = (fy: string, n: number) => `MHF/${fy}/${pad(n, 5)}`;
+export const formatCaseNo = (fy: string, n: number) => `MHF/${fy}/${pad(n)}`;
 
 /**
  * Every FY-numbered record (case, voucher, receipt, expense) passes here, so this is where a
@@ -29,24 +29,25 @@ export async function fiscalYearFor(tx: Tx, date: Date): Promise<string> {
 
 export async function nextCaseNo(tx: Tx, fy: string) {
   await assertFiscalYearOpen(tx, fy);
-  const serial = await nextCounter(tx, `case:${fy}`);
+  const serial = await nextCounter(tx, "case");
   return { serial, caseNo: formatCaseNo(fy, serial) };
 }
 export async function nextVoucherNo(tx: Tx, fy: string) {
   await assertFiscalYearOpen(tx, fy);
-  return `V/${fy}/${pad(await nextCounter(tx, `voucher:${fy}`), 5)}`;
+  return `V/${fy}/${pad(await nextCounter(tx, `voucher:${fy}`))}`;
 }
 export async function nextReceiptNo(tx: Tx, fy: string) {
   await assertFiscalYearOpen(tx, fy);
-  return `R/${fy}/${pad(await nextCounter(tx, `receipt:${fy}`), 5)}`;
+  return `R/${fy}/${pad(await nextCounter(tx, `receipt:${fy}`))}`;
 }
 export async function nextExpenseNo(tx: Tx, fy: string) {
   await assertFiscalYearOpen(tx, fy);
-  return `E/${fy}/${pad(await nextCounter(tx, `expense:${fy}`), 5)}`;
+  return `E/${fy}/${pad(await nextCounter(tx, `expense:${fy}`))}`;
 }
+/** Until their first application is saved and gives them its number (setPersonNumbers). */
 export async function nextPersonCode(tx: Tx) {
-  return `P-${pad(await nextCounter(tx, "person"), 6)}`;
+  return `N-${pad(await nextCounter(tx, "person"))}`;
 }
 export async function nextDonorCode(tx: Tx) {
-  return `D-${pad(await nextCounter(tx, "donor"), 5)}`;
+  return `D-${pad(await nextCounter(tx, "donor"))}`;
 }

@@ -7,6 +7,7 @@ import { identityHash, normaliseMobile, normaliseName } from "@/lib/crypto";
 import { personRef, redactPerson, toAgeBand, currentAge, type PersonRef, type PersonView, type ViewContext } from "@/lib/redact";
 import { LIVE_PAYMENT, pageArgs, PAGE_SIZE, type Page, approvedOnly } from "./shared";
 import { priorAid } from "./applications";
+import { parsePersonNo, personNo } from "@/lib/person-no";
 
 export type PersonRow = {
   person: PersonRef;
@@ -66,6 +67,8 @@ export async function listPeople(ctx: ViewContext, f: PeopleFilters & { as: "pat
   if (q) {
     // Meeting Mode: person code only — name and mobile search would confirm identities.
     const or = [Prisma.sql`per."personCode" = ${q.toUpperCase()}`];
+    const no = parsePersonNo(q);
+    if (no) or.push(Prisma.sql`per.id IN (SELECT a.${role} FROM "Application" a WHERE a."deletedAt" IS NULL AND a.serial = ${no.serial})`);
     if (!mm) or.push(Prisma.sql`strpos(lower(per."fullName"), lower(${q})) > 0`, Prisma.sql`strpos(per.mobile, ${normaliseMobile(q) || q}) > 0`);
     cond.push(Prisma.sql`(${Prisma.join(or, " OR ")})`);
   }
@@ -81,14 +84,14 @@ export async function listPeople(ctx: ViewContext, f: PeopleFilters & { as: "pat
 
   const base = Prisma.sql`
     WITH c AS (
-      SELECT a.${role} AS pid, count(*)::int AS cases, max(a."applicationDate") AS last
+      SELECT a.${role} AS pid, count(*)::int AS cases, max(a."applicationDate") AS last, max(a.serial) AS serial
       FROM "Application" a WHERE a."deletedAt" IS NULL GROUP BY 1
     ), paid AS (
       SELECT a.${role} AS pid, sum(p."amountPaise")::bigint AS paid
       FROM "Payment" p JOIN "Application" a ON a.id = p."applicationId"
       WHERE p."deletedAt" IS NULL AND p.status NOT IN ('CANCELLED', 'BOUNCED') GROUP BY 1
     ), x AS (
-      SELECT per.id, per."personCode", per."fullName", per.gender, ar.name AS area, c.cases, c.last,
+      SELECT per.id, per."personCode", per."fullName", per.gender, ar.name AS area, c.cases, c.last, c.serial,
         COALESCE(paid.paid, 0)::bigint AS paid,
         CASE WHEN per."dateOfBirth" IS NOT NULL THEN ${yearsSince("dateOfBirth")}
              WHEN per."ageYears" IS NULL THEN NULL
@@ -102,10 +105,10 @@ export async function listPeople(ctx: ViewContext, f: PeopleFilters & { as: "pat
   // Sorting must not reveal what Meeting Mode hides: by code instead of name, by band instead of exact age.
   const lows = AGE_BAND_LABELS.slice(1).map((b) => bandRange(b)[0]);
   const SORT_SQL: Record<(typeof PEOPLE_SORTS)[number], string> = {
-    name: mm ? `"personCode"` : `lower("fullName")`,
+    name: mm ? "serial" : `lower("fullName")`,
     gender: "gender",
     age: mm ? `width_bucket(age, ARRAY[${lows.join(",")}])` : "age",
-    area: mm ? `"personCode"` : "lower(area)",
+    area: mm ? "serial" : "lower(area)",
     cases: "cases",
     paid: "paid",
     last: "last",
@@ -118,7 +121,7 @@ export async function listPeople(ctx: ViewContext, f: PeopleFilters & { as: "pat
   const limit = f.all ? Prisma.empty : Prisma.sql`LIMIT ${take} OFFSET ${skip}`;
 
   const [hits, [s]] = await Promise.all([
-    prisma.$queryRaw<{ id: string; cases: number; last: Date | null; paid: bigint }[]>`${base} SELECT id, cases, last, paid FROM f ORDER BY ${order} ${limit}`,
+    prisma.$queryRaw<{ id: string; cases: number; last: Date | null; serial: number; paid: bigint }[]>`${base} SELECT id, cases, last, serial, paid FROM f ORDER BY ${order} ${limit}`,
     prisma.$queryRaw<PeopleStats[]>`${base} SELECT count(*)::int AS people, COALESCE(sum(cases), 0)::int AS cases, COALESCE(sum(paid), 0)::bigint AS "paidPaise",
       (count(*) FILTER (WHERE gender = 'MALE'))::int AS male, (count(*) FILTER (WHERE gender = 'FEMALE'))::int AS female,
       (count(*) FILTER (WHERE cases > 1))::int AS repeat FROM f`,
@@ -132,7 +135,8 @@ export async function listPeople(ctx: ViewContext, f: PeopleFilters & { as: "pat
     if (!p) return [];
     const age = currentAge(p);
     return [{
-      person: personRef(p, ctx),
+      // Numbered by their latest application on this side of the registry: P-05, or A-05.
+      person: personRef(h.serial ? { ...p, personCode: personNo(f.as === "patient" ? "P" : "A", h.serial) } : p, ctx),
       gender: p.gender,
       ageBand: toAgeBand(age),
       ...(mm ? {} : { age, areaName: p.area?.name ?? null, mobile: p.mobile }),
@@ -196,7 +200,11 @@ export type PersonSearchHit = PersonRef & { mobileHint: string | null; cases: nu
 export async function searchPeople(ctx: ViewContext, q: string, take = 8): Promise<PersonSearchHit[]> {
   const term = q.trim();
   if (term.length < 2) return [];
-  const or: Prisma.PersonWhereInput[] = [{ personCode: { contains: term.toUpperCase() } }];
+  const no = parsePersonNo(term);
+  const or: Prisma.PersonWhereInput[] = [
+    { personCode: { contains: term.toUpperCase() } },
+    ...(no ? [no.role === "P" ? { applicationsAsPatient: { some: { serial: no.serial, deletedAt: null } } } : { applicationsAsApplicant: { some: { serial: no.serial, deletedAt: null } } }] : []),
+  ];
   if (!ctx.meetingMode) {
     or.push({ fullName: { contains: term, mode: "insensitive" } });
     const digits = normaliseMobile(term);

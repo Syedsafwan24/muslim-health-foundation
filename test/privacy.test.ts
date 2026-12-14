@@ -220,8 +220,8 @@ describe("2. every list and detail read in meeting mode", () => {
     const annual = await runReport(ctx, "annual", ALL_TIME);
     expect(annual.tables.find((t) => t.title.startsWith("Area-wise"))!.rows).toEqual([]);
     const { rows } = await listApplications(ctx, { sort: "age", all: true });
-    const codes = rows.map((r) => r.patient.personCode);
-    expect(codes).toEqual([...codes].sort());
+    const numbers = rows.map((r) => Number(/^P-(\d+)$/.exec(r.patient.personCode)?.[1] ?? 0)).filter(Boolean); // drafts have no number
+    expect(numbers).toEqual([...numbers].sort((a, b) => a - b));
   });
 });
 

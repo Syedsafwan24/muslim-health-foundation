@@ -39,7 +39,7 @@ export default async function DashboardPage() {
     { label: "Approved, not paid", value: d.attention.toPay.toLocaleString("en-IN"), note: d.owedPaise != null ? `${formatINRCompact(d.owedPaise)} to pay` : undefined, href: "/applications?status=APPROVED,PARTIALLY_APPROVED,PAYMENT_PENDING", icon: Banknote, tone: "info" },
     { label: "Unfinished drafts", value: d.attention.drafts.toLocaleString("en-IN"), href: "/applications?status=DRAFT", icon: FilePen, tone: "redacted" },
     { label: "Missing documents", value: d.attention.missingDocs.toLocaleString("en-IN"), href: "/applications?pendingDocs=1", icon: FileWarning, tone: d.attention.missingDocs ? "rejected" : "approved" },
-    ...(can(ctx, "payments.read") ? [{ label: "Cheques not cleared", value: d.attention.unclearedCheques.toLocaleString("en-IN"), note: "older than 30 days", href: "/payments?uncleared30=1", icon: Clock, tone: d.attention.unclearedCheques ? "rejected" as const : "approved" as const }] : []),
+    ...(can(ctx, "payments.read") ? [{ label: "Cheques not cleared", value: d.attention.unclearedCheques.toLocaleString("en-IN"), note: "older than 30 days", href: "/payments/patients?uncleared30=1", icon: Clock, tone: d.attention.unclearedCheques ? "rejected" as const : "approved" as const }] : []),
   ];
 
   const maxPaid = Math.max(...d.paidByMonth.map((m) => m.paid), 0);

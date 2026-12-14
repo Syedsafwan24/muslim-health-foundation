@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  BarChart3, Banknote, Building2, ClipboardList, FileText, HandCoins, KeyRound, LayoutDashboard, LogOut, Receipt,
+  BarChart3, Banknote, Building2, ClipboardList, FileText, HandCoins, KeyRound, Landmark, LayoutDashboard, LogOut, Receipt,
   Settings, Stethoscope, UserRound, Users, Vault, History, X,
 } from "lucide-react";
 import {
@@ -19,7 +19,7 @@ export type NavGroup = { label?: string; items: NavItem[] };
 
 const ICONS = {
   dashboard: LayoutDashboard, applications: ClipboardList, patients: UserRound, applicants: Users, payments: Banknote,
-  donations: HandCoins, expenses: Receipt, funds: Vault, hospitals: Building2, diseases: Stethoscope,
+  donations: HandCoins, expenses: Receipt, funds: Vault, banks: Landmark, hospitals: Building2, diseases: Stethoscope,
   reports: BarChart3, settings: Settings, file: FileText, password: KeyRound, activity: History,
 };
 

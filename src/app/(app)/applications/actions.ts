@@ -14,7 +14,7 @@ import { fyOfDate } from "@/lib/fy/db";
 import { fiscalYearFor, nextCaseNo } from "@/lib/numbering";
 import { getSetting } from "@/lib/settings";
 import { mentionsNames } from "@/lib/redact";
-import { createPayment, lockApplication, moveStatus, savePerson, syncPaymentStatus } from "@/lib/db/writes";
+import { createPayment, lockApplication, moveStatus, savePerson, syncPaymentStatus, syncPersonCodes } from "@/lib/db/writes";
 import { LIVE_PAYMENT } from "@/lib/db/queries/shared";
 import { formatINR } from "@/lib/money";
 import { priorAid } from "@/lib/db/queries/applications";
@@ -112,6 +112,8 @@ export const saveApplication = action("applications.write", applicationSchema, a
     } else {
       await audit({ action: "UPDATE", entity: "Application", entityId: existing.id, summary: `Saved case ${existing.caseNo} (no changes)` });
     }
+    // The people on a numbered case may have changed: their numbers follow it.
+    if (existing.serial) await syncPersonCodes(tx, [existing.applicantId, existing.patientId, applicant.id, patient.id]);
     // A changed approved amount can make the case fully paid, or no longer fully paid.
     if (existing.status !== "DRAFT") await syncPaymentStatus(tx, existing.id, ctx.userId, "Approved amount changed");
     appId = existing.id;
@@ -174,6 +176,7 @@ export const submitApplication = action("applications.write", recordCaseSchema, 
       ...(decision === "REJECTED" ? { rejectionReason: remarks } : {}),
     },
   });
+  await syncPersonCodes(tx, [a.applicantId, a.patientId]);
   if (decision === "APPROVED") {
     await moveStatus(tx, id, "APPROVED", ctx.userId);
     await audit({ action: "APPROVE", entity: "Application", entityId: id, summary: `Recorded approved case ${caseNo}`, after: { status: "APPROVED", caseNo, approvedAmountPaise: a.approvedAmountPaise } });

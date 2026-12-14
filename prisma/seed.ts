@@ -21,7 +21,7 @@ const fyOf = (d: Date) => {
   const start = m >= 4 ? y : y - 1;
   return `${start}-${String((start + 1) % 100).padStart(2, "0")}`;
 };
-const pad = (n: number, w: number) => String(n).padStart(w, "0");
+const pad = (n: number, w = 2) => String(n).padStart(w, "0");
 
 const DISEASES: Record<string, { color: string; items: [string, boolean][] }> = {
   Cardiac: { color: "chart-1", items: [["Coronary artery disease", true], ["Valve replacement", false], ["Angioplasty", false], ["Heart failure", true], ["Congenital heart defect", false], ["Pacemaker implantation", false]] },
@@ -150,7 +150,7 @@ async function main() {
     for (const [name, isChronic] of items) diseases.push(await prisma.disease.create({ data: { name, isChronic, categoryId: c.id } }));
   }
   const ownBank = await prisma.bank.create({ data: { name: "Canara Bank", branch: "Bhatkal Main", accountLast4: "4821", isOwnAccount: true } });
-  await prisma.bank.create({ data: { name: "State Bank of India", branch: "Bhatkal" } });
+  const secondBank = await prisma.bank.create({ data: { name: "State Bank of India", branch: "Bhatkal", accountLast4: "7730", isOwnAccount: true } });
   await prisma.bank.create({ data: { name: "Bhatkal Urban Co-operative Bank", branch: "Main Road" } });
 
   // ── people
@@ -167,7 +167,7 @@ async function main() {
     people.push(
       await prisma.person.create({
         data: {
-          personCode: `P-${pad(++personSerial, 6)}`,
+          personCode: `N-${pad(++personSerial)}`, // renumbered from their application below
           fullName,
           fatherName: `${pick(MALE)} ${surname}`,
           husbandName: female && marital !== "UNMARRIED" ? `${pick(MALE)} ${pick(SURNAMES)}` : null,
@@ -195,11 +195,11 @@ async function main() {
     donors.push(
       await prisma.donor.create({
         data: {
-          donorCode: `D-${pad(i + 1, 5)}`,
+          donorCode: `D-${pad(i + 1)}`,
           name: anon ? "Private donor (wishes to remain anonymous)" : DONOR_NAMES[i],
           type: anon ? "ANONYMOUS" : /Trust|Association|Jamat/.test(DONOR_NAMES[i]) ? "TRUST" : /Trading|Enterprises/.test(DONOR_NAMES[i]) ? "BUSINESS" : "INDIVIDUAL",
           isAnonymous: anon,
-          phone: anon ? null : `9${int(100000000, 999999999)}`,
+          phone: anon ? null : i % 3 === 0 ? `+9715${int(10000000, 99999999)}` : `+919${int(100000000, 999999999)}`,
           city: i % 3 === 0 ? "Dubai" : "Bhatkal",
           country: i % 3 === 0 ? "United Arab Emirates" : "India",
           panLast4: i % 2 ? pad(int(1000, 9999), 4) : null,
@@ -207,6 +207,7 @@ async function main() {
       }),
     );
   }
+  const interest = await prisma.fund.create({ data: { name: "Interest", type: "INTEREST", allowsExpenses: false } });
   const receiptSerial: Record<string, number> = {};
   const donationDates: Date[] = [];
   for (let m = 0; m < 18; m++) {
@@ -218,18 +219,47 @@ async function main() {
   for (const d of donationDates) {
     const fy = fyOf(d);
     receiptSerial[fy] = (receiptSerial[fy] ?? 0) + 1;
+    const donorId = pick(donors).id;
+    const amountPaise = rupees(pick([10000, 25000, 50000, 75000, 100000, 150000, 250000]));
+    const mode = pick(["CASH", "CHEQUE", "NEFT", "UPI"] as const);
     await prisma.donation.create({
       data: {
-        receiptNo: `R/${fy}/${pad(receiptSerial[fy], 5)}`,
-        donorId: pick(donors).id,
+        receiptNo: `R/${fy}/${pad(receiptSerial[fy])}`,
+        donorId,
         fundId: zakat.id,
-        amountPaise: rupees(pick([10000, 25000, 50000, 75000, 100000, 150000, 250000])),
+        amountPaise,
         donationDate: d,
-        mode: pick(["CASH", "CHEQUE", "NEFT", "UPI"] as const),
-        bankId: ownBank.id,
+        mode,
+        bankId: mode === "CASH" ? null : ownBank.id,
         referenceNo: `UTR${int(100000, 999999)}`,
         isReceiptIssued: true,
         createdById: accountant.id,
+      },
+    });
+  }
+
+  // Five pages of a printed receipt book, and the bank's interest. No random numbers here, so the cases below stay the same.
+  const extra = [
+    { donor: 2, fund: general, amount: 5000, mode: "CASH", page: 41 }, { donor: 4, fund: general, amount: 2500, mode: "CASH", page: 42 },
+    { donor: 6, fund: zakat, amount: 11000, mode: "UPI", page: 43 }, { donor: 9, fund: general, amount: 1000, mode: "CASH", page: 44 },
+    { donor: 1, fund: zakat, amount: 25000, mode: "CHEQUE", page: 45 }, { donor: 8, fund: interest, amount: 18450, mode: "NEFT", page: null },
+  ] as const;
+  for (const e of extra) {
+    const d = ist(2026, 9, 25), fy = fyOf(d);
+    receiptSerial[fy] = (receiptSerial[fy] ?? 0) + 1;
+    await prisma.donation.create({
+      data: {
+        receiptNo: `R/${fy}/${pad(receiptSerial[fy])}`, donorId: donors[e.donor].id, fundId: e.fund.id, amountPaise: rupees(e.amount), donationDate: d, mode: e.mode,
+        bankId: e.mode === "CASH" ? null : e.fund === interest ? secondBank.id : ownBank.id, bookNo: e.page ? "12" : null, bookPage: e.page, isReceiptIssued: true, createdById: accountant.id,
+      },
+    });
+  }
+  const expenseRows = [["RENT", "Office rent, September", 8000, "NEFT"], ["UTILITIES", "Electricity bill, August", 1850, "CASH"], ["STATIONERY", "Receipt books and files", 1200, "CASH"]] as const;
+  for (const [k, [category, description, amount, mode]] of expenseRows.entries()) {
+    await prisma.expense.create({
+      data: {
+        voucherNo: `E/2026-27/${pad(k + 1)}`, category, description, amountPaise: rupees(amount), expenseDate: ist(2026, 9, 5 + k * 6), fundId: general.id, mode,
+        bankId: mode === "CASH" ? null : ownBank.id, createdById: accountant.id,
       },
     });
   }
@@ -246,7 +276,8 @@ async function main() {
     ...Array.from({ length: 14 }, (_, i) => ({ status: (i % 5 === 4 ? "CLOSED" : "PAID") as ApplicationStatus, date: ist(i < 9 ? 2025 : 2026, i < 9 ? 4 + i : i - 8, int(1, 26)) })),
   ].sort((a, b) => a.date.getTime() - b.date.getTime());
 
-  const caseSerial: Record<string, number> = {};
+  let caseSerial = 0; // runs on across fiscal years
+  const codeOf = new Map<string, string>(); // person → the number of their latest application
   const voucherSerial: Record<string, number> = {};
   let chequeNo = 104200;
 
@@ -259,7 +290,7 @@ async function main() {
     const approx = int(40, 600) * 1000;
     const isDraft = status === "DRAFT";
     const isPending = status === "COMMITTEE_REVIEW";
-    const serial = isDraft ? 0 : (caseSerial[fy] = (caseSerial[fy] ?? 0) + 1);
+    const serial = isDraft ? 0 : ++caseSerial;
     const approved = Math.round((approx * (0.4 + rnd() * 0.5)) / 1000) * 1000;
     // Payments come a couple of weeks after approval; the file is paid, then closed, after them.
     const parts = !["PAYMENT_PENDING", "PAID", "CLOSED"].includes(status) ? []
@@ -270,7 +301,7 @@ async function main() {
 
     const app = await prisma.application.create({
       data: {
-        caseNo: isDraft ? `DRAFT/${pad(i, 6)}` : `MHF/${fy}/${pad(serial, 5)}`,
+        caseNo: isDraft ? `DRAFT/${pad(i, 6)}` : `MHF/${fy}/${pad(serial)}`,
         fiscalYear: fy,
         serial,
         applicationDate: date,
@@ -297,6 +328,11 @@ async function main() {
         createdAt: date,
       },
     });
+
+    if (serial) {
+      codeOf.set(applicant.id, `A-${pad(serial)}`);
+      codeOf.set(patient.id, `P-${pad(serial)}`);
+    }
 
     const history: [ApplicationStatus | null, ApplicationStatus][] = [[null, "DRAFT"]];
     if (!isDraft) {
@@ -326,7 +362,7 @@ async function main() {
         const issued = i % 6 === 0 && k === parts.length - 1;
         const pay = await prisma.payment.create({
           data: {
-            voucherNo: `V/${pfy}/${pad(voucherSerial[pfy], 5)}`,
+            voucherNo: `V/${pfy}/${pad(voucherSerial[pfy])}`,
             applicationId: app.id, fundId: zakat.id, amountPaise: rupees(amt), mode: "CHEQUE",
             chequeNo: String(chequeNo++), bankId: ownBank.id, paymentDate: pd, towards: "HOSPITAL_BILL",
             payeeType: "HOSPITAL", hospitalId: hospital.id,
@@ -358,8 +394,10 @@ async function main() {
     }
   }
 
+  for (const [id, personCode] of codeOf) await prisma.person.update({ where: { id }, data: { personCode } });
+
   // fiscal years: every year that has seeded records, plus the current one, started and open
-  const fyCodes = [...new Set([...Object.keys(caseSerial), ...Object.keys(voucherSerial), ...Object.keys(receiptSerial), fyOf(new Date())])].sort();
+  const fyCodes = [...new Set([...plan.map((p) => fyOf(p.date)), ...Object.keys(voucherSerial), ...Object.keys(receiptSerial), fyOf(new Date())])].sort();
   await prisma.fiscalYear.createMany({
     data: fyCodes.map((code) => {
       const y = Number(code.slice(0, 4));
@@ -375,7 +413,8 @@ async function main() {
   const counters: Prisma.CounterCreateManyInput[] = [
     { id: "person", value: personSerial },
     { id: "donor", value: donors.length },
-    ...Object.entries(caseSerial).map(([fy, v]) => ({ id: `case:${fy}`, value: v })),
+    { id: "case", value: caseSerial },
+    { id: "expense:2026-27", value: expenseRows.length },
     ...Object.entries(voucherSerial).map(([fy, v]) => ({ id: `voucher:${fy}`, value: v })),
     ...Object.entries(receiptSerial).map(([fy, v]) => ({ id: `receipt:${fy}`, value: v })),
   ];
@@ -400,6 +439,8 @@ async function main() {
     if (opening !== fund.openingBalancePaise) {
       await prisma.fund.update({ where: { id: fund.id }, data: { openingBalancePaise: opening } });
     }
+    // Opening balances start as cash in hand: say that they were in the bank all along.
+    await prisma.bankTransfer.create({ data: { toBankId: ownBank.id, fundId: fund.id, amountPaise: opening, transferDate: ist(2025, 4, 1), note: "Opening balance", createdById: accountant.id } });
   }
 
   console.log(`Seeded ${plan.length} cases, ${people.length} people, ${donationDates.length} donations. Password for every demo user: ${production ? "SEED_ADMIN_PASSWORD (change required at first sign-in)" : "Mhf@2026!"}`);

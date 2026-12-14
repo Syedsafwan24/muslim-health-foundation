@@ -6,7 +6,7 @@ import { fmtDate, fmtDateTime, fromDateInput, isFiscalYear } from "@/lib/fy";
 import { fyBounds } from "@/lib/fy/db";
 import { amountInWords, formatINR } from "@/lib/money";
 import {
-  GENDER, maritalLabel, PAYEE_TYPE, PAYMENT_MODE, PAYMENT_STATUS, RELATION, TOWARDS, AUDIT_ACTION, spouseLabel,
+  addressText, bookRef, GENDER, maritalLabel, PAYEE_TYPE, PAYMENT_MODE, PAYMENT_STATUS, RELATION, TOWARDS, AUDIT_ACTION, spouseLabel,
 } from "@/lib/labels";
 import { STATUS_LABEL } from "@/lib/applications/transitions";
 import type { PersonView, ViewContext } from "@/lib/redact";
@@ -15,7 +15,7 @@ import { getPayment } from "@/lib/db/queries/payments";
 import { getDonation, getDonor } from "@/lib/db/queries/donations";
 import { listAudit } from "@/lib/db/queries/admin";
 import { canViewReport, cellText, fyPeriod, REPORTS, runReport, type ReportKey, type ReportTable } from "@/lib/db/queries/reports";
-import { recordExport } from "@/lib/db/queries/shared";
+import { recordExport, signatureImage } from "@/lib/db/queries/shared";
 import { CaseSheet, PaymentReceipt, Receipt, Tables, toPdf, Voucher, type Org, type PaperPerson, type Printed } from "@/lib/pdf/documents";
 import { toXlsx } from "@/lib/export/xlsx";
 import { LIST_EXPORTS } from "@/lib/export/lists";
@@ -48,7 +48,7 @@ function paperPerson(p: PersonView): PaperPerson {
   }
   return {
     name: p.fullName, father: p.fatherName ?? "", spouseLabel: spouseLabel(p.gender), spouse: p.husbandName ?? "",
-    address: [p.addressLine, p.areaName, p.city, p.pincode].filter(Boolean).join(", "), marital: maritalLabel(p.maritalStatus, p.gender),
+    address: addressText(p.addressLine, p.areaName, p.city, p.pincode), marital: maritalLabel(p.maritalStatus, p.gender),
     age: p.age != null ? String(p.age) : "", gender, religion: p.religion ?? "", occupation: p.occupation ?? "", mobile: p.mobile ?? "",
   };
 }
@@ -74,12 +74,13 @@ export async function GET(req: Request, { params }: { params: Promise<{ report: 
       const a = await getApplication(ctx, id);
       if (!a) return deny("Not found.", 404);
       const m = a.masked;
+      const caseNo = a.status === "DRAFT" ? "Not numbered yet" : a.caseNo;
       const buf = await toPdf(
         <CaseSheet
           org={await org()}
-          printed={printed(ctx, a.caseNo)}
+          printed={printed(ctx, caseNo)}
           d={{
-            caseNo: a.caseNo, status: STATUS_LABEL[a.status], date: fmtDate(a.applicationDate),
+            caseNo, status: STATUS_LABEL[a.status], date: fmtDate(a.applicationDate),
             applicant: paperPerson(a.applicant),
             patient: a.patientIsApplicant ? null : paperPerson(a.patient),
             relation: RELATION[a.relation], dependent: a.dependentCount != null ? String(a.dependentCount) : "",
@@ -91,6 +92,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ report: 
             monthlyIncome: a.eligibility.monthlyIncomePaise != null ? formatINR(a.eligibility.monthlyIncomePaise) : "",
             familyIncome: a.eligibility.familyIncomePaise != null ? formatINR(a.eligibility.familyIncomePaise) : "",
             hospital: a.hospital ? `${a.hospital.name}${a.hospital.city ? `, ${a.hospital.city}` : ""}` : "",
+            signature: await signatureImage(ctx, a.id),
             payments: a.payments.map((p) => ({
               cheque: p.chequeNo ?? p.referenceNo ?? "", amount: formatINR(p.amountPaise), bank: p.bankName ?? "", date: fmtDate(p.paymentDate),
               mode: PAYMENT_MODE[p.mode], towards: TOWARDS[p.towards], hospital: p.hospitalName ?? p.payeeName ?? "",
@@ -99,8 +101,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ report: 
           }}
         />,
       );
-      await recordExport(ctx, { what: `case sheet ${a.caseNo}`, entityId: a.id, filters: {}, rows: 1, redacted: m });
-      return file(buf, `${a.caseNo}-case-sheet.pdf`, "pdf");
+      await recordExport(ctx, { what: `application ${a.caseNo}`, entityId: a.id, filters: {}, rows: 1, redacted: m });
+      return file(buf, `${a.status === "DRAFT" ? "draft" : a.caseNo}-application.pdf`, "pdf");
     }
 
     case "voucher": {
@@ -113,7 +115,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ report: 
           org={await org()}
           printed={printed(ctx, p.voucherNo)}
           d={{
-            voucherNo: p.voucherNo, caseNo: p.caseNo, amount: formatINR(p.amountPaise), words: amountInWords(abs), reversal: p.isReversal,
+            voucherNo: p.voucherNo, caseNo: p.caseNo, amount: formatINR(p.amountPaise), words: amountInWords(abs), reversal: p.isReversal, signature: await signatureImage(ctx, p.applicationId),
             fields: [
               ["Cheque", p.chequeNo ?? ""], ["INR", formatINR(p.amountPaise)], ["Bank", p.bankName ?? ""], ["Payment date", fmtDate(p.paymentDate)],
               ["Mode of transfer", PAYMENT_MODE[p.mode]], ["Towards", TOWARDS[p.towards]], ["Name of the hospital", p.hospitalName ?? ""],
@@ -145,6 +147,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ report: 
             mode: PAYMENT_MODE[p.mode],
             reference: cheque ? { label: "Cheque no", value: p.chequeNo ?? "" } : { label: "UTR / reference no", value: p.referenceNo ?? "" },
             fromBank: p.bankName ?? "", caseNo: p.caseNo, patient: p.patient.displayName, towards: TOWARDS[p.towards],
+            signature: await signatureImage(ctx, p.applicationId),
           }}
         />,
       );
@@ -160,9 +163,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ report: 
           org={await org()}
           printed={printed(ctx, d.receiptNo)}
           d={{
-            receiptNo: d.receiptNo, date: fmtDate(d.donationDate), donor: d.donor.name, address: [d.donor.addressLine, d.donor.city].filter(Boolean).join(", "),
+            receiptNo: d.receiptNo, date: fmtDate(d.donationDate), donor: d.donor.name, address: addressText(d.donor.addressLine, d.donor.city),
             pan: d.donor.panLast4 ?? "", amount: formatINR(d.amountPaise), words: amountInWords(d.amountPaise), fund: d.fundName, mode: PAYMENT_MODE[d.mode],
-            reference: d.chequeNo ?? d.referenceNo ?? "", cancelled: !!d.cancelledAt,
+            reference: d.chequeNo ?? d.referenceNo ?? "", cancelled: !!d.cancelledAt, book: bookRef(d),
           }}
         />,
       );

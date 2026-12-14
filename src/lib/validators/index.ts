@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { formatINR } from "@/lib/money";
+import { normalizePhone, splitPhone } from "@/lib/phone";
 import {
   DONOR_TYPE, EXPENSE_CATEGORY, FUND_TYPE, GENDER, HOSPITAL_TYPE, ID_TYPE, MARITAL, PAYMENT_MODE,
   PRIORITY, RELATION, TOWARDS, ZAKAT_CATEGORY,
@@ -199,11 +200,20 @@ export const reasonSchema = z.object({ id, reason: z.string().trim().min(1, "Say
 
 // ─────────────────────────── donations ───────────────────────────
 
+/** Optional mobile with its country code. A lone country code counts as empty. */
+const intlPhone = z.string().trim().max(30).nullable().optional().transform((v, c) => {
+  if (!v || !splitPhone(v).number) return null;
+  const full = normalizePhone(v);
+  if (full) return full;
+  c.addIssue({ code: "custom", message: "Check the mobile number and its country code, or leave it empty" });
+  return z.NEVER;
+});
+
 export const donorSchema = z.object({
   id: optId,
   name: z.string().trim().min(2, "Enter the donor's name").max(160),
   type: enumOf(DONOR_TYPE).default("INDIVIDUAL"),
-  phone: optText(20),
+  phone: intlPhone,
   email: z.string().trim().refine((v) => v === "" || z.string().email().safeParse(v).success, "Enter a valid email").transform((v) => v || null).nullable().optional().transform((v) => v ?? null),
   addressLine: optText(300),
   city: optText(80),
@@ -228,6 +238,31 @@ export const donationSchema = z.object({
   earmarkCaseNo: optText(30),
 });
 
+/** Most pages of a receipt book entered in one go. */
+export const MAX_BOOK_PAGES = 100;
+
+/** One page of a printed receipt book: an existing donor, or a name to register. */
+export const bookRowSchema = z.object({
+  page: z.number().int().min(1).max(999_999),
+  donorId: optId,
+  donorName: optText(160),
+  phone: intlPhone,
+  amountPaise: positivePaise,
+  donationDate: dateStr,
+  fundId: z.string().min(1, "Choose the fund").max(40),
+  mode: enumOf(PAYMENT_MODE),
+  bankId: optId,
+  reference: optText(20),
+}).superRefine((r, c) => {
+  if (!r.donorId && (r.donorName?.length ?? 0) < 2) c.addIssue({ code: "custom", path: ["donorName"], message: "Enter the donor's name" });
+});
+
+export const receiptBookSchema = z.object({
+  bookNo: optText(20).transform((v) => v?.toUpperCase() ?? null),
+  rows: z.array(bookRowSchema).min(1, "Fill in at least one page").max(MAX_BOOK_PAGES)
+    .refine((rows) => new Set(rows.map((r) => r.page)).size === rows.length, "The same page is there twice"),
+});
+
 // ─────────────────────────── expenses, funds ───────────────────────────
 
 export const expenseSchema = z.object({
@@ -238,8 +273,20 @@ export const expenseSchema = z.object({
   fundId: optId,
   paidTo: optText(120),
   mode: enumOf(PAYMENT_MODE),
+  /** The account it was paid from; ignored for cash. */
+  bankId: optId,
   referenceNo: optText(60),
 });
+
+/** Money moved between two bank accounts, or between an account and cash in hand ("cash"). */
+export const bankTransferSchema = z.object({
+  from: z.string().min(1, "Choose where the money comes from").max(40),
+  to: z.string().min(1, "Choose where the money goes").max(40),
+  fundId: z.string().min(1, "Choose the fund").max(40),
+  amountPaise: positivePaise,
+  transferDate: dateStr,
+  note: optText(200),
+}).refine((v) => v.from !== v.to, { path: ["to"], message: "Choose a different account" });
 
 export const fundSchema = z.object({
   id: optId,
@@ -275,9 +322,14 @@ export const hospitalSchema = z.object({
   notes: optText(1000),
 });
 
+export const bankSchema = z.object({
+  kind: z.literal("bank"), id: optId, name: z.string().trim().min(2, "Enter the bank name").max(120), branch: optText(120),
+  accountLast4: optText(4).refine((v) => v === null || /^\d{4}$/.test(v), "Enter the last 4 digits only"), isOwnAccount: z.boolean().default(false),
+});
+
 export const masterSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("area"), id: optId, name: z.string().trim().min(2).max(80), taluk: optText(80) }),
-  z.object({ kind: z.literal("bank"), id: optId, name: z.string().trim().min(2).max(120), branch: optText(120), accountLast4: optText(4), isOwnAccount: z.boolean().default(false) }),
+  bankSchema,
   z.object({ kind: z.literal("category"), id: optId, name: z.string().trim().min(2).max(80), sortOrder: optInt(0, 999) }),
   z.object({ kind: z.literal("disease"), id: optId, name: z.string().trim().min(2).max(120), categoryId: id, isChronic: z.boolean().default(false) }),
 ]);

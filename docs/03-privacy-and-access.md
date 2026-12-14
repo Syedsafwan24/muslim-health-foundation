@@ -35,7 +35,7 @@ export function redactPerson(p: Person, ctx: ViewContext): PersonView {
   if (!ctx.meetingMode) return toPersonView(p);
   return {
     id: p.id,
-    personCode: p.personCode,          // P-000412 — the alias people speak aloud
+    personCode: p.personCode,          // P-05 — the alias people speak aloud
     displayName: `Patient ${p.personCode}`,
     gender: p.gender,
     ageBand: toAgeBand(p.ageYears),    // "45–54", not 47
@@ -64,12 +64,14 @@ exact age, photo, `watchNote` free text, free-text fields that commonly carry na
 document tile renders as a locked card showing only the type, page count and upload date. No
 thumbnail is generated or served.
 
+**Signature photo:** identity-bearing. Locked like an ID document, and left off prints made in Meeting Mode.
+
 **Elsewhere:** payee name on payments, donor names on any case linked to an earmarked donation,
 global search by name, exports of unredacted data, the audit log's `summary` for other users.
 
 ### Visible when Meeting Mode is ON
 
-Case number · person code (`P-000412`) · gender · age band · marital status · relation of
+Case number · person code (`P-05`, the application number) · gender · age band · marital status · relation of
 applicant to patient · dependent count · disease and category · hospital · attending hospital
 type · admission/discharge dates · major problem text *(see caveat below)* · approximate expense ·
 requested amount · income band · Zakat eligibility · **prior aid history** (number of previous

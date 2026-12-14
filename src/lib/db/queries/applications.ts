@@ -5,6 +5,7 @@ import { includeDeleted, prisma } from "@/lib/db";
 import { can } from "@/lib/auth/permissions";
 import { currentAge, personRef, redactPerson, scrubNames, toAgeBand, type PersonRef, type PersonView, type ViewContext } from "@/lib/redact";
 import { CASE_DOCUMENTS } from "@/lib/labels";
+import { asApplicant, asPatient, parsePersonNo } from "@/lib/person-no";
 import { attachmentView, isMaskedFor, LIVE_PAYMENT, pageArgs, paidByApplication, PAGE_SIZE, type AttachmentView, type Page, APPROVED_STATUSES, approvedOnly } from "./shared";
 import { paymentView, type PaymentView } from "./payments";
 
@@ -87,7 +88,9 @@ function buildWhere(ctx: ViewContext, f: ApplicationFilters): Prisma.Application
   if (f.mine) and.push({ createdById: ctx.userId });
   const q = f.q?.trim();
   if (q) {
+    const no = parsePersonNo(q);
     const or: Prisma.ApplicationWhereInput[] = [
+      ...(no ? [{ serial: no.serial }] : []),
       { caseNo: { contains: q, mode: "insensitive" } },
       { patient: { personCode: { equals: q.toUpperCase() } } },
       { applicant: { personCode: { equals: q.toUpperCase() } } },
@@ -114,11 +117,11 @@ function orderBy(ctx: ViewContext, sort: ApplicationSort): Prisma.ApplicationOrd
     date: { applicationDate: dir },
     approved: { approvedAmountPaise: nulls },
     caseNo: { caseNo: dir },
-    // Sorting by name would reveal names through order, so Meeting Mode sorts by person code.
-    patient: { patient: ctx.meetingMode ? { personCode: dir } : { fullName: dir } },
+    // Sorting by name would reveal names through order, so Meeting Mode sorts by number (P-05).
+    patient: ctx.meetingMode ? { serial: dir } : { patient: { fullName: dir } },
     gender: { patient: { gender: nulls } },
-    // Exact-age order would give away exact ages behind the bands, so Meeting Mode falls back to person code.
-    age: { patient: ctx.meetingMode ? { personCode: dir } : { ageYears: nulls } },
+    // Exact-age order would give away exact ages behind the bands, so Meeting Mode falls back to the number.
+    age: ctx.meetingMode ? { serial: dir } : { patient: { ageYears: nulls } },
     disease: { disease: { name: dir } },
     hospital: { hospital: { name: dir } },
     status: { status: dir },
@@ -156,7 +159,7 @@ export async function listApplications(ctx: ViewContext, f: ApplicationFilters) 
       id: a.id,
       caseNo: a.caseNo,
       applicationDate: a.applicationDate,
-      patient: personRef(a.patient, ctx),
+      patient: personRef(asPatient(a), ctx),
       gender: a.patient.gender,
       age: ctx.meetingMode ? toAgeBand(currentAge(a.patient)) : currentAge(a.patient),
       diseaseName: a.disease?.name ?? null,
@@ -266,8 +269,8 @@ export async function getApplication(ctx: ViewContext, id: string) {
     masked,
     grantExpiresAt,
     canReveal: ctx.meetingMode && masked && can(ctx, "identity.reveal"),
-    applicant: redactPerson(a.applicant, view) as PersonView,
-    patient: redactPerson(a.patient, view) as PersonView,
+    applicant: redactPerson(asApplicant(a), view) as PersonView,
+    patient: redactPerson(asPatient(a), view) as PersonView,
     patientIsApplicant: a.patientIsApplicant,
     relation: a.relation,
     dependentCount: a.dependentCount,
@@ -309,10 +312,10 @@ export async function getApplication(ctx: ViewContext, id: string) {
     attachments: a.attachments.map((x) => attachmentView(x, ctx, masked)) as AttachmentView[],
     presentTypes: [...new Set(a.attachments.map((x) => x.type))],
     missingDocuments: missing,
-    applicantPrior: { ...applicantPrior, personCode: a.applicant.personCode, watchFlag: a.applicant.watchFlag } as PriorAid,
-    patientPrior: patientPrior ? ({ ...patientPrior, personCode: a.patient.personCode, watchFlag: a.patient.watchFlag } as PriorAid) : null,
+    applicantPrior: { ...applicantPrior, personCode: asApplicant(a).personCode, watchFlag: a.applicant.watchFlag } as PriorAid,
+    patientPrior: patientPrior ? ({ ...patientPrior, personCode: asPatient(a).personCode, watchFlag: a.patient.watchFlag } as PriorAid) : null,
     repeatCount,
-    watch: [a.applicant, a.patient]
+    watch: [asApplicant(a), asPatient(a)]
       .filter((p, i, arr) => p.watchFlag && arr.findIndex((x) => x.id === p.id) === i)
       .map((p) => ({ personCode: p.personCode, note: masked ? null : p.watchNote })),
     // Donor names on earmarked donations are hidden in Meeting Mode and from roles without donations.read.

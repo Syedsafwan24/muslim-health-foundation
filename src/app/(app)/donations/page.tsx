@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { HandCoins, Coins, Landmark, Printer, Receipt } from "lucide-react";
+import Link from "next/link";
+import { BookOpen, HandCoins, Coins, Landmark, Printer, Receipt } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { requirePage } from "@/lib/auth/context";
 import { can } from "@/lib/auth/permissions";
@@ -9,9 +10,10 @@ import { masterOptions } from "@/lib/db/queries/admin";
 import { readParams, type SearchParams } from "@/lib/params";
 import { fmtDate } from "@/lib/fy";
 import { formatINR } from "@/lib/money";
-import { AMOUNT_BANDS, options, PAYMENT_MODE } from "@/lib/labels";
-import { EmptyState, MoneyText, PageHeader, Pill, StatCard } from "@/components/app/bits";
+import { AMOUNT_BANDS, bookRef, options, PAYMENT_MODE } from "@/lib/labels";
+import { EmptyState, MoneyText, PageHeader, Pill, StatCard, TwoLines } from "@/components/app/bits";
 import { DataTable } from "@/components/app/data-table";
+import { DeleteButton } from "@/components/app/delete-button";
 import { ExportButton } from "@/components/app/export-button";
 import { FilterBar } from "@/components/app/filter-bar";
 import { DonationDialog } from "./donation-forms";
@@ -23,6 +25,7 @@ export default async function DonationsPage({ searchParams }: { searchParams: Se
   const ctx = await requirePage("donations.read");
   const p = await readParams(searchParams);
   const canWrite = can(ctx, "donations.write");
+  const canDelete = can(ctx, "records.delete");
   const [data, funds, donors, m] = await Promise.all([
     listDonations(ctx, { ...donationFilters(p, ctx), page: p.page() }),
     activeFunds("donation"),
@@ -37,6 +40,7 @@ export default async function DonationsPage({ searchParams }: { searchParams: Se
         meta={<>Money in, FY {p.fy() ?? ctx.fy}</>}
         actions={<>
           {can(ctx, "reports.export") && <ExportButton name="donations" />}
+          {canWrite && <Button asChild variant="outline"><Link href="/donations/book"><BookOpen aria-hidden /> Enter receipt book</Link></Button>}
           {canWrite && m && <DonationDialog donors={donors} funds={funds.map((f) => ({ id: f.id, name: f.name }))} banks={m.banks} />}
         </>}
       />
@@ -49,7 +53,7 @@ export default async function DonationsPage({ searchParams }: { searchParams: Se
       </div>
       <FilterBar
         filters={[
-          { name: "q", label: "Search", type: "search", placeholder: "Receipt no., donor or reference" },
+          { name: "q", label: "Search", type: "search", placeholder: "Receipt no., donor, book or page no." },
           ...(funds.length > 1 ? [{ name: "fund", label: "Fund", type: "select" as const, options: funds.map((f) => ({ value: f.id, label: f.name })) }] : []),
           { name: "mode", label: "Mode", type: "select", options: options(PAYMENT_MODE) },
           { name: "amount", label: "Amount", type: "select", options: Object.entries(AMOUNT_BANDS).map(([value, b]) => ({ value, label: b.label })) },
@@ -68,7 +72,6 @@ export default async function DonationsPage({ searchParams }: { searchParams: Se
           { id: "donor", header: "Donor", sortKey: "donor", hideable: false, phone: "title" as const },
           ...(funds.length > 1 ? [{ id: "fund", header: "Fund", sortKey: "fund", hideable: false, phone: "badge" as const }] : []),
           { id: "mode", header: "Mode", sortKey: "mode", hideable: false, phone: "sub" as const },
-          { id: "ref", header: "Reference", sortKey: "ref", hideable: false, phone: "sub" as const },
           { id: "amount", header: "Amount", align: "right" as const, sortKey: "amount", hideable: false, phone: "amount" as const },
           { id: "issued", header: "Receipt", hideable: false, className: "w-px whitespace-nowrap", phoneOptional: true },
         ]}
@@ -77,17 +80,17 @@ export default async function DonationsPage({ searchParams }: { searchParams: Se
           href: `/donations/${d.id}`,
           tone: d.cancelled ? "muted" : undefined,
           cells: {
-            receipt: <span className="whitespace-nowrap"><span className="text-[14px] font-semibold tracking-[0.01em] tabular-nums text-rejected underline underline-offset-2">{d.receiptNo}</span>{d.cancelled && <Pill tone="rejected" className="ml-2">Cancelled</Pill>}</span>,
+            receipt: <span className="whitespace-nowrap"><span className="text-[14px] font-semibold tracking-[0.01em] tabular-nums text-rejected underline underline-offset-2">{d.receiptNo}</span>{d.cancelled && <Pill tone="rejected" className="ml-2">Cancelled</Pill>}{bookRef(d) && <span className="block text-caption text-slate-body">{bookRef(d)}</span>}</span>,
             date: <time>{fmtDate(d.donationDate)}</time>,
             donor: d.donorName,
             fund: <Pill tone={/zakat/i.test(d.fundName) ? "pending" : /general/i.test(d.fundName) ? "info" : "redacted"}>{d.fundName}</Pill>,
-            mode: PAYMENT_MODE[d.mode],
-            ref: <span className="text-[14px] font-semibold tracking-[0.01em] tabular-nums">{d.chequeNo ?? d.referenceNo ?? "—"}</span>,
+            mode: <TwoLines top={PAYMENT_MODE[d.mode]} under={d.chequeNo ?? d.referenceNo} />,
             amount: <MoneyText paise={d.amountPaise} className={d.cancelled ? "line-through" : undefined} />,
-            issued: d.cancelled ? null : (
-              <span className="inline-flex items-center gap-2">
-                {d.isReceiptIssued ? <Pill tone="approved">Issued</Pill> : <Pill tone="pending">Not issued</Pill>}
-                <Button asChild variant="outline" size="sm" className="h-11"><a href={`/api/export/receipt?id=${d.id}`} target="_blank" rel="noopener"><Printer aria-hidden /> Print</a></Button>
+            issued: d.cancelled && !canDelete ? null : (
+              <span className="inline-flex flex-wrap items-center justify-end gap-2 md:flex-nowrap">
+                {!d.cancelled && !d.isReceiptIssued && <Pill tone="pending">Not issued</Pill>}
+                {!d.cancelled && <Button asChild variant="outline" size="sm" className="h-11"><a href={`/api/export/receipt?id=${d.id}`} target="_blank" rel="noopener"><Printer aria-hidden /> Print</a></Button>}
+                {canDelete && <DeleteButton kind="donation" id={d.id} name={`donation ${d.receiptNo}`} small />}
               </span>
             ),
           },

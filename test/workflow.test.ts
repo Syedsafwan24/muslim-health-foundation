@@ -79,7 +79,7 @@ describe("an approved case from entry to paid", () => {
     if (!noAmount.ok) expect(noAmount.error).toMatch(/approved amount/);
     ok(await apps.saveApplication({ ...paper(`Test Applicant ${stamp}`, 4000000n), id: appId }));
     const s = ok(await apps.submitApplication({ id: appId, payment: null }));
-    expect(s.caseNo).toMatch(/^MHF\/\d{4}-\d{2}\/\d{5}$/);
+    expect(s.caseNo).toMatch(/^MHF\/\d{4}-\d{2}\/\d{2,}$/);
     expect((await prisma.application.findUniqueOrThrow({ where: { id: appId } })).status).toBe("APPROVED");
   });
 
@@ -197,7 +197,7 @@ describe("an approved case from entry to paid", () => {
     expect(over.ok).toBe(false);
     const balanceBefore = await fundBalance(zakatId);
     const p1 = ok(await pays.recordPayment({ ...base, amountPaise: 1500000n }));
-    expect(p1.voucherNo).toMatch(/^V\/\d{4}-\d{2}\/\d{5}$/);
+    expect(p1.voucherNo).toMatch(/^V\/\d{4}-\d{2}\/\d{2,}$/);
     expect(await fundBalance(zakatId)).toBe(balanceBefore - 1500000n);
     expect((await prisma.application.findUniqueOrThrow({ where: { id: appId } })).status).toBe("PAYMENT_PENDING");
     const p2 = ok(await pays.recordPayment({ ...base, chequeNo: `U${stamp}`.slice(0, 12), amountPaise: 2500000n }));

@@ -22,7 +22,7 @@ export async function PeopleList({ as, searchParams }: { as: "patient" | "applic
   const s = data.stats;
   const mm = ctx.meetingMode;
   const filters: Filter[] = [
-    { name: "q", label: "Search", type: "search", placeholder: mm ? "Person code" : "Name, mobile or person code" },
+    { name: "q", label: "Search", type: "search", placeholder: mm ? "Number, for example P-05" : "Name, mobile or number (P-05)" },
     ...(mm ? [] : [{ name: "area", label: "Area", type: "select" as const, options: m.areas.map((a) => ({ value: a.id, label: a.name })) }]),
     { name: "gender", label: "Gender", type: "select", options: Object.entries(GENDER).map(([value, label]) => ({ value, label })) },
     { name: "age", label: "Age band", type: "select", options: AGE_BAND_LABELS.map((b) => ({ value: b, label: b })) },

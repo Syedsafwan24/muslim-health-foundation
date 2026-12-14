@@ -7,7 +7,7 @@ import { readParams, type SearchParams } from "@/lib/params";
 import { fmtDate } from "@/lib/fy";
 import { formatINR } from "@/lib/money";
 import { AMOUNT_BANDS, DONOR_TYPE, options } from "@/lib/labels";
-import { EmptyState, MoneyText, PageHeader, StatCard } from "@/components/app/bits";
+import { EmptyState, MoneyText, PageHeader, StatCard, WhatsApp } from "@/components/app/bits";
 import { DataTable } from "@/components/app/data-table";
 import { ExportButton } from "@/components/app/export-button";
 import { FilterBar } from "@/components/app/filter-bar";
@@ -42,7 +42,7 @@ export default async function DonorsPage({ searchParams }: { searchParams: Searc
       </div>
       <FilterBar
         filters={[
-          { name: "q", label: "Search", type: "search", placeholder: "Donor name, code or phone" },
+          { name: "q", label: "Search", type: "search", placeholder: "Donor name, code or mobile" },
           { name: "type", label: "Type", type: "select", options: options(DONOR_TYPE) },
           { name: "amount", label: period ? "Given in dates" : "Lifetime given", type: "select", options: Object.entries(AMOUNT_BANDS).map(([value, b]) => ({ value, label: b.label })) },
           { name: "from", label: "Gave from", type: "date" },
@@ -58,6 +58,7 @@ export default async function DonorsPage({ searchParams }: { searchParams: Searc
           { id: "code", header: "Code", sortKey: "code", hideable: false },
           { id: "name", header: "Donor", sortKey: "name", hideable: false },
           { id: "type", header: "Type", sortKey: "type", hideable: false },
+          { id: "phone", header: "Mobile (WhatsApp)", hideable: false },
           { id: "city", header: "City", sortKey: "city", hideable: false },
           { id: "count", header: "Donations", align: "right", sortKey: "count", hideable: false },
           { id: "last", header: "Last donation", sortKey: "last", hideable: false },
@@ -70,6 +71,7 @@ export default async function DonorsPage({ searchParams }: { searchParams: Searc
             code: <span className="font-mono text-mono-sm">{d.donorCode}</span>,
             name: <span className="font-medium">{d.name}</span>,
             type: DONOR_TYPE[d.type],
+            phone: <WhatsApp phone={d.phone} />,
             city: d.city ?? "—",
             count: d.count,
             last: d.lastDonationAt ? <time>{fmtDate(d.lastDonationAt)}</time> : "—",

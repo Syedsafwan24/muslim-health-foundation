@@ -14,20 +14,24 @@ A four-step form that mirrors the paper form. Steps are a `Stepper`, not separat
 is held by react-hook-form and autosaved as `DRAFT` every 20 seconds.
 
 **Step 1 — Applicant**
-- Search-first: a combobox that searches the person registry by name / mobile / person code
+- Search-first: a combobox that searches the person registry by name / mobile / number (P-05)
   as you type. Picking an existing person fills the block and shows a badge:
   `Known to MHF · 3 previous cases · ₹1,45,000 received`.
 - "Add new person" opens inline fields: Name, Father Name, Husband Name, Address, Area,
   Status (marital), Age, Gender, Religion, Mobile.
 - On save, run duplicate detection (same mobile, or same normalised name + father name).
-  If a match is found, show a non-blocking dialog: "This looks like P-000412 Ahmed Ali.
+  If a match is found, show a non-blocking dialog: "This looks like P-05 Ahmed Ali.
   Use that record / Create a new one anyway".
+
+- **Signature of the applicant / patient:** a photo of their signature on white paper. It is cleaned up and
+  printed on the application and the payment receipt. Optional; one per case; hidden in Meeting Mode.
 
 **Step 2 — Patient**
 - Checkbox **"Patient is the same as the applicant"** at the top. When ticked, Block B collapses
   and `patientIsApplicant = true`.
 - Otherwise the same search-first person block, plus `relation` (applicant's relation to the
   patient) and `dependentCount`.
+- Monthly income of the patient and family income (per month).
 
 **Step 3 — Case**
 - Introduced by (name + phone), Attending doctor, Hospital (combobox with "add new"),
@@ -153,6 +157,9 @@ Category management is in Settings → Masters.
 ## 5. Donations
 
 `/donations` — entries table: receipt no, date, donor (or "Anonymous"), fund, amount, mode, ref.
+`/donations/book` — fast entry from the printed receipt book: book number, from page and to page, then a donor name
+and an amount per page (Enter moves on). Date, fund and mode are set once for all pages. Pages already entered
+show as done, a page cannot be entered twice, and all pages are saved or none.
 `/donations/donors` — donor registry with lifetime given, last donation, count.
 `/donations/donors/[id]` — donor profile, donation history, printable annual statement.
 
@@ -165,7 +172,10 @@ Rules:
 - `isAnonymous` donors render as "Anonymous donor" everywhere including exports; their name is
   visible only to `SUPER_ADMIN` and `ACCOUNTANT`.
 - Earmarked donations (`earmarkApplicationId`) appear on the linked case as "Funded by donor".
-- Receipt PDF: org header, receipt no, date, donor name + address, amount in figures and words
+- A donor's mobile is optional and keeps its country code (India, UAE, Saudi, Qatar, Kuwait, Bahrain, Oman or typed).
+  It opens WhatsApp; the donation page has a thank-you message ready to send.
+- The super admin can delete a donation entered by mistake (reason and password), unless its money is already spent.
+- Receipt PDF, 20 × 10 cm like the paper slip: org header, receipt no, date, donor name + address, amount in figures and words
   (Indian numbering), fund name, mode, reference, signature line. 80G block if configured.
 
 Actions: `createDonation`, `updateDonation`, `cancelDonation(id, reason)`, `issueReceipt(id)`,
@@ -188,7 +198,9 @@ tells us where administrative money comes from. Until then:
 
 ## 7. Payments / cheque register
 
-`/payments` — every instrument, filterable by status, bank, mode, date, hospital, fund.
+`/payments` — all money in and out in one list: donations, payments to patients and expenses, with type, bank, fund,
+mode, year and date filters. Each role sees only the kinds it may read. Cancelled and bounced entries are left out.
+`/payments/patients` — the cheque register: every instrument, filterable by status, date and hospital, with bulk clear.
 
 Record payment (from a case, or standalone against a case):
 - Amount (cannot exceed `approvedAmount − alreadyPaid` without an override note)
@@ -202,6 +214,14 @@ Status flow: `PENDING → ISSUED → CLEARED`, or `BOUNCED`, or `CANCELLED`.
 `cancelPayment(id, reason)` (never deletes; writes a reversal record if already cleared).
 
 Voucher PDF matches Block D of the paper form so it can be filed alongside old records.
+
+---
+
+### Banks
+
+`/banks` — what each bank account and the cash in hand hold of every fund, with cheques not yet cleared. A row opens
+that account's entries in All money. **Move money** records cash paid in, cash drawn out, or a transfer between accounts
+(never more than the source holds; can be undone). Read: `funds.read`; move: `funds.write`; add or edit a bank: `masters.write`.
 
 ---
 

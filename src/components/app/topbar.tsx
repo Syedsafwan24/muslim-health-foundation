@@ -132,7 +132,7 @@ export function MeetingModeBanner({ reason }: { reason: "global" | "account" | "
   return (
     <div role="status" className="sticky top-0 z-40 flex items-center gap-2 bg-redacted px-4 py-2 text-label text-white" data-print-hide>
       <EyeOff aria-hidden className="size-4 shrink-0" />
-      {text} Case numbers, person codes, medical and financial details stay visible.
+      {text} Case and patient numbers, medical and financial details stay visible.
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import "server-only";
+import { asPatient } from "@/lib/person-no";
 import { prisma } from "@/lib/db";
 import { can, type Capability } from "@/lib/auth/permissions";
 import { fmtDate, byMonth } from "@/lib/fy";
@@ -58,7 +59,7 @@ async function livePayments(p: Period) {
     orderBy: [{ paymentDate: "asc" }, { voucherNo: "asc" }],
     include: {
       hospital: { select: { name: true } },
-      application: { select: { caseNo: true, patientId: true, diseaseId: true, hospitalId: true, patient: { select: { personCode: true, fullName: true, areaId: true } } } },
+      application: { select: { caseNo: true, serial: true, patientId: true, diseaseId: true, hospitalId: true, patient: { select: { personCode: true, fullName: true, areaId: true } } } },
     },
   });
 }
@@ -245,18 +246,19 @@ async function beneficiaries(ctx: ViewContext, p: Period, unredacted: boolean): 
   const showNames = unredacted && !ctx.meetingMode;
   const byP = new Map<string, { code: string; name: string; cases: Set<string>; total: bigint; last: Date }>();
   for (const x of pays) {
-    const pt = x.application.patient;
+    const pt = asPatient(x.application);
     const r = byP.get(x.application.patientId) ?? { code: pt.personCode, name: pt.fullName, cases: new Set(), total: 0n, last: x.paymentDate };
     r.cases.add(x.application.caseNo);
     r.total += x.amountPaise;
     if (x.paymentDate > r.last) r.last = x.paymentDate;
+    r.code = pt.personCode; // oldest payment first, so this ends on the latest case's number
     byP.set(x.application.patientId, r);
   }
-  const rows = [...byP.values()].sort((a, b) => a.code.localeCompare(b.code));
+  const rows = [...byP.values()].sort((a, b) => a.code.localeCompare(b.code, "en", { numeric: true }));
   return [{
     title: `Beneficiary list — ${p.label}`,
     columns: [
-      { key: "code", label: "Person code" }, ...(showNames ? [{ key: "name", label: "Name" }] : []), { key: "cases", label: "Cases" },
+      { key: "code", label: "Patient no" }, ...(showNames ? [{ key: "name", label: "Name" }] : []), { key: "cases", label: "Cases" },
       { key: "last", label: "Last paid" }, { key: "total", label: "Amount", align: "right" as const, money: true },
     ],
     rows: rows.map((r) => ({ code: r.code, ...(showNames ? { name: r.name } : {}), cases: [...r.cases].join(", "), last: fmtDate(r.last), total: r.total })),
